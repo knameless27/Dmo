@@ -50,7 +50,7 @@ export const userCreds = defineStore({
   },
 });
 
-const TOKEN_KEY = process.env.VUE_APP_TOKEN_KEY;
+const TOKEN_KEY = process.env.VUE_APP_TOKEN_KEY || "dmo_token";
 
 export function getToken() {
   return Cookies.get(TOKEN_KEY);
@@ -61,13 +61,13 @@ export function getUser() {
 
 export function setToken(data) {
   const token = data.token;
-  delete data.token;
   const newData = {
     ...data,
+    token: "",
   };
   localStorage.setItem("user_data", JSON.stringify(newData));
   Cookies.set(TOKEN_KEY, token, {
-    secure: true,
+    secure: process.env.NODE_ENV === "production",
     httpOnly: false,
     sameSite: "Strict",
   });
@@ -76,4 +76,12 @@ export function setToken(data) {
 export function removeCreds() {
   Cookies.remove(TOKEN_KEY);
   localStorage.clear();
+}
+
+export function getActiveBusinessId() {
+  return localStorage.getItem("active_business_id");
+}
+
+export function setActiveBusinessId(businessId) {
+  localStorage.setItem("active_business_id", String(businessId));
 }

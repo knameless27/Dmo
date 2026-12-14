@@ -5,7 +5,8 @@
   "scripts": {
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build",
-    "lint": "vue-cli-service lint"
+    "lint": "vue-cli-service lint",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.11",
@@ -16,12 +17,11 @@
     "@fullcalendar/vue3": "^6.1.11",
     "@vee-validate/rules": "^4.12.8",
     "core-js": "^3.8.3",
-    "i18next": "^23.11.2",
     "js-cookie": "^3.0.5",
     "pinia": "^2.1.7",
     "vee-validate": "^4.12.8",
     "vue": "^3.2.13",
-    "vue-i18n": "^9.13.1",
+    "vue-i18n": "^11.1.12",
     "vue-router": "^4.3.2",
     "vue-toast-notification": "^3.1.2"
   },
@@ -29,6 +29,7 @@
     "@babel/core": "^7.12.16",
     "@babel/eslint-parser": "^7.12.16",
     "@iconify/vue": "^4.1.2",
+    "@playwright/test": "^1.66.0",
     "@vue/cli-plugin-babel": "~5.0.0",
     "@vue/cli-plugin-eslint": "~5.0.0",
     "@vue/cli-service": "~5.0.0",

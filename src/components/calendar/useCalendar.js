@@ -186,7 +186,7 @@ export default function userCalendar() {
   const fetchEvents = async (info, successCallback) => {
     if (!info) return;
 
-    const response = await apmntService.getAppointments(25);
+    const response = await apmntService.getAppointments();
     const newData = remakeAppointments(response.data.data);
     successCallback(newData);
   };

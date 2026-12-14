@@ -11,7 +11,7 @@ const createAppointment = (data) => {
 
 const getAppointments = (data) => {
   try {
-    return defaultMethod({ data, method: "get", endpoint: "appointment/index" });
+    return defaultMethod({ data, method: "get", endpoint: "appointment" });
   } catch (error) {
     console.log(error.message ? error.message : error);
     return { status: "VALIDATION", message: "Unexpected Error!" };

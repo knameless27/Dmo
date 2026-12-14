@@ -18,7 +18,10 @@ const register = (data) => {
   }
 };
 
+const getBusinesses = () => defaultMethod({ method: "get", endpoint: "businesses" });
+
 export default {
     login,
-    register
+    register,
+    getBusinesses
 };

@@ -55,7 +55,7 @@ import MainCard from "components/MainCard.vue"
 import MainInput from "components/MainInput.vue"
 import MainLoader from "@/components/MainLoader.vue"
 import auth from "api/auth/index.js"
-import { setToken } from "auth_store/main.js"
+import { setToken, setActiveBusinessId } from "auth_store/main.js"
 import { Form } from 'vee-validate';
 import { validatePhone } from "mix/MainMixin.js"
 
@@ -92,16 +92,21 @@ export default {
             if (method == 'register' && form.password != form.verify_password) return this.$toast.open({ message: "The password doesn't match", type: "info" });
             this.loading = !this.loading
             const newForm = { ...form }
-            newForm.password = btoa(newForm.password)
             newForm.telephone = validatePhone(newForm.telephone)
             newForm.status = true
             newForm.verify_password = null
-            auth[method](newForm).then(({ message, data, status }) => {
-                this.$toast.open({ message, type: status });
+            newForm.password_confirmation = form.verify_password
+            auth[method](newForm).then((response) => {
+                const { message, data, status } = response;
+                this.$toast.open({ message, type: status === "success" ? "success" : "error" });
                 this.loading = !this.loading
-                if (!data.original) return this.$toast.open({ message: "unexpected error", type: "error" })
-                setToken(data.original)
-                this.$router.push('/book_appointment')
+                if (!data || !data.token) return this.$toast.open({ message: "unexpected error", type: "error" })
+                setToken(data)
+                auth.getBusinesses().then((businessesResponse) => {
+                    const businesses = businessesResponse.data?.data || businessesResponse.data || []
+                    if (businesses.length) setActiveBusinessId(businesses[0].id)
+                    this.$router.push('/book_appointment')
+                }).catch(() => this.$router.push('/book_appointment'))
             }).catch((e) => {
                 console.log(e);
                 this.loading = !this.loading

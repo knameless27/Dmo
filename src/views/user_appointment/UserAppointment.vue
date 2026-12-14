@@ -1,4 +1,12 @@
 <template>
+    <div v-if="businesses.length > 1" class="business-selector">
+        <label for="business">Negocio activo</label>
+        <select id="business" v-model="activeBusinessId" @change="changeBusiness">
+            <option v-for="business in businesses" :key="business.id" :value="String(business.id)">
+                {{ business.name }}
+            </option>
+        </select>
+    </div>
     <MainModal :showModal="seeModal" @close-modal="setViewModal" :defaultButton="false" v-if="!logged">
         <strong>Registering and making an appointment for the {{ new Date(dayData.start).toLocaleDateString()
             }}</strong>
@@ -24,6 +32,8 @@ import apmntService from "api/appointment/index.js"
 import { getUser } from "auth_store/main.js"
 import RegisterForm from "@/components/easyForms/RegisterForm.vue";
 import { formatDate } from "mix/MainMixin.js";
+import auth from "api/auth/index.js";
+import { getActiveBusinessId, setActiveBusinessId } from "auth_store/main.js";
 
 export default {
     components: {
@@ -51,13 +61,24 @@ export default {
             loading: false,
             logged: false,
             editing: false,
-            userCreds: getUser()
+            userCreds: getUser(),
+            businesses: [],
+            activeBusinessId: getActiveBusinessId() || ""
         }
     },
     created() {
         this.logged = this.userCreds ? true : false
+        auth.getBusinesses().then((response) => {
+            this.businesses = response.data?.data || response.data || []
+        }).catch(() => {
+            this.businesses = []
+        })
     },
     methods: {
+        changeBusiness() {
+            setActiveBusinessId(this.activeBusinessId)
+            this.$refs.cal?.refetchEvents()
+        },
         setNewApp(user) {
             if (!user.time) return this.$toast.open({ message: "Time is required!", type: "info" });
             const data = {
