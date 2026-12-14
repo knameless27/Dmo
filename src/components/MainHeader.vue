@@ -3,6 +3,7 @@
         <div class="logo">DMO</div>
         <nav class="items">
             <a href="" @click="$router.push('/')">Inicio</a>
+            <a href="" @click="$router.push('/ortho/patients')">Pacientes</a>
             <a href="#">{{$t("about")}}</a>
             <a href="#">Book now</a>
             <a href="" @click="changeLang">change lang</a>

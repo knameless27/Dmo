@@ -6,8 +6,11 @@ const backUrl = process.env.VUE_APP_BACK_URL || "http://localhost:8000/api/";
 const defaultMethod = async ({ data, method, endpoint, id }) => {
 
   function getEndUrl(method, data, id) {
+    if (method == "get" && typeof data === "string" && data.startsWith("?")) return data;
     if (method == "get") return data ? `/${data}` : "";
     if (method == "put") return `/${id}`;
+    if (method == "patch") return id ? `/${id}` : "";
+    if (method == "delete") return id ? `/${id}` : "";
     return "";
   }
 

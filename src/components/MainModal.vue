@@ -52,13 +52,19 @@ export default {
     background-color: rgba(0, 0, 0, 0.5);
     display: flex;
     justify-content: center;
-    align-items: center;
+    align-items: flex-start;
+    overflow-y: auto;
+    padding: 1rem;
+    box-sizing: border-box;
     z-index: 999;
 }
 
 .modal {
+    display: block;
     z-index: 1000;
     padding: 1vw;
+    max-width: 100%;
+    margin: auto;
 }
 
 button {
