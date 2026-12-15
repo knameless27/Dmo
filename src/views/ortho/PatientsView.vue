@@ -73,6 +73,45 @@
         <p><strong>Contacto:</strong> {{ detail.patient.phone || "-" }} · {{ detail.patient.email || "-" }}</p>
         <p><strong>Saldo pendiente:</strong> ${{ Number(detail.pending_balance || 0).toLocaleString("es-CO") }}</p>
         <p><strong>Citas registradas:</strong> {{ detail.appointments?.length || 0 }}</p>
+        <section class="patient-treatment-summary" aria-label="Resumen de tratamientos">
+          <div class="summary-heading">
+            <h3>Tratamientos activos</h3>
+            <router-link to="/ortho/treatments">Ver tratamientos</router-link>
+          </div>
+          <p v-if="!detail.active_treatments?.length" class="muted">No hay tratamientos activos.</p>
+          <article v-for="treatment in detail.active_treatments" :key="treatment.id" class="patient-treatment-card">
+            <router-link :to="`/ortho/treatments/${treatment.id}`">{{ treatment.name }}</router-link>
+            <span>Próximo control: {{ treatment.next_control ? formatDateTime(treatment.next_control.scheduled_at) : "Sin programar" }}</span>
+          </article>
+          <p v-if="detail.paused_treatments?.length" class="warning">Hay {{ detail.paused_treatments.length }} tratamiento(s) pausado(s).</p>
+          <p v-if="detail.treatments_without_upcoming_control?.length" class="warning">Hay tratamientos sin próximo control.</p>
+          <h3>Próximos controles</h3>
+          <ul v-if="detail.upcoming_controls?.length">
+            <li v-for="control in detail.upcoming_controls" :key="control.id">
+              {{ formatDateTime(control.scheduled_at) }} · {{ control.treatment?.name }}
+              <router-link :to="`/ortho/treatments/${control.treatment_id}`">Abrir</router-link>
+            </li>
+          </ul>
+          <p v-else class="muted">No hay controles próximos.</p>
+          <h3>Controles vencidos</h3>
+          <ul v-if="detail.overdue_controls?.length">
+            <li v-for="control in detail.overdue_controls" :key="control.id">
+              {{ formatDateTime(control.scheduled_at) }} · {{ control.treatment?.name }}
+              <router-link :to="`/ortho/treatments/${control.treatment_id}`">Abrir</router-link>
+            </li>
+          </ul>
+          <p v-else class="muted">No hay controles vencidos.</p>
+          <details v-if="detail.treatments?.length">
+            <summary>Historial administrativo de tratamientos</summary>
+            <ul>
+              <li v-for="treatment in detail.treatments" :key="`history-${treatment.id}`">
+                <router-link :to="`/ortho/treatments/${treatment.id}`">{{ treatment.name }}</router-link>
+                · {{ treatmentStatusLabel(treatment.status) }}
+                <span v-if="treatment.events?.length"> · {{ treatment.events.length }} cambio(s)</span>
+              </li>
+            </ul>
+          </details>
+        </section>
       </template>
       <p v-else class="state">Cargando detalle...</p>
     </MainModal>
@@ -205,6 +244,17 @@ export default {
         this.error = error.response?.data?.message || "No fue posible cargar el detalle.";
       }
     },
+    treatmentStatusLabel(status) {
+      return ({ planned: "Planificado", active: "Activo", paused: "Pausado", completed: "Finalizado", cancelled: "Cancelado" })[status] || status;
+    },
+    formatDateTime(value) {
+      if (!value) return "Sin fecha";
+      return new Intl.DateTimeFormat("es-CO", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "America/Bogota",
+      }).format(new Date(value));
+    },
     confirmStatus(patient) {
       this.statusTarget = patient;
       this.statusOpen = true;
@@ -246,6 +296,13 @@ h1,h2 { margin:.25rem 0 1rem; }
 .patient-form label { display:grid; gap:.35rem; }
 .patient-form textarea { min-height:90px; resize:vertical; }
 .confirm-actions { display:flex; justify-content:flex-end; gap:.75rem; }
+.patient-treatment-summary { margin-top:1.25rem; padding:1rem; background:#393c53; border-radius:10px; }
+.summary-heading { display:flex; justify-content:space-between; align-items:center; gap:.75rem; }
+.summary-heading h3,.patient-treatment-summary h3 { margin:.4rem 0; }
+.patient-treatment-card { display:flex; justify-content:space-between; gap:.75rem; padding:.55rem 0; border-top:1px solid #5b607e; }
+.patient-treatment-summary li { margin:.4rem 0; }
+.warning { color:#ffd27a; font-weight:700; }
+.muted { color:#c2c0d6; }
 @media (max-width: 760px) {
   .patients-page { padding:1rem; }
   .page-heading { align-items:flex-end; }

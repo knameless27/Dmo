@@ -2,8 +2,12 @@
     <header class="container-header">
         <div class="logo">DMO</div>
         <nav class="items">
-            <a href="" @click="$router.push('/')">Inicio</a>
-            <a href="" @click="$router.push('/ortho/patients')">Pacientes</a>
+            <a href="#" @click.prevent="$router.push('/')">Inicio</a>
+            <a href="#" @click.prevent="$router.push('/ortho/patients')">Pacientes</a>
+            <a href="#" @click.prevent="$router.push('/ortho/professionals')">Profesionales</a>
+            <a href="#" @click.prevent="$router.push('/ortho/services')">Servicios</a>
+            <a href="#" @click.prevent="$router.push('/ortho/agenda')">Agenda</a>
+            <a href="#" @click.prevent="$router.push('/ortho/treatments')">Tratamientos</a>
             <a href="#">{{$t("about")}}</a>
             <a href="#">Book now</a>
             <a href="" @click="changeLang">change lang</a>
