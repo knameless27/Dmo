@@ -19,10 +19,9 @@ test('protected route redirects and login works', async ({ page }) => {
 
   await page.fill('input[name="email"]', 'browser-test@example.test');
   await page.fill('input[name="password"]', 'BrowserPassword1');
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Ingresar' }).click();
 
-  await expect(page).toHaveURL(/\/book_appointment$/, { timeout: 15000 });
-  await expect(page.getByText('Negocio activo')).toBeVisible();
+  await expect(page).toHaveURL(/\/ortho\/agenda$/, { timeout: 15000 });
 
   await page.goto('/book_appointment');
   await expect(page).toHaveURL(/\/book_appointment$/);
@@ -50,8 +49,8 @@ test('patient management route validates and opens create form', async ({ page }
   await page.goto('/login');
   await page.fill('input[name="email"]', 'browser-test@example.test');
   await page.fill('input[name="password"]', 'BrowserPassword1');
-  await page.getByRole('button', { name: 'Login' }).click();
-  await expect(page).toHaveURL(/\/book_appointment$/);
+  await page.getByRole('button', { name: 'Ingresar' }).click();
+  await expect(page).toHaveURL(/\/ortho\/agenda$/);
 
   await page.goto('/ortho/patients');
   await expect(page.getByRole('heading', { name: 'Pacientes' })).toBeVisible();

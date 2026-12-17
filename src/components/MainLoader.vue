@@ -14,7 +14,7 @@
 .dot-spinner {
     --uib-size: 2.8rem;
     --uib-speed: .9s;
-    --uib-color: var(--white);
+    --uib-color: var(--color-primary);
     position: relative;
     display: flex;
     align-items: center;

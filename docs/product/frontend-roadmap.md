@@ -1,7 +1,9 @@
 # DMO — Roadmap de Frontend
 
 **Repositorio:** `Dmo` (frontend).  
-**Estado:** hoja de ruta de planificación; no se modifica código durante esta fase.
+**Estado:** implementación en curso; las tareas que dependen del backend o requieren decisiones de producto siguen pendientes.
+
+**Auditoría de calidad:** estado visual y responsive reabierto tras auditoría estática del 2026-12-16. Ningún módulo se considera responsive aprobado sin evidencia Playwright por viewport. Ver `docs/product/frontend-audit-2026-12-16.md` y `AUTONOMOUS_PROGRESS.md`.
 
 ---
 
@@ -119,6 +121,46 @@ Define el orden de implementación y los hitos del frontend SPA de DMO. Vinculad
 - Patrón de componentes: Options API actual vs migración a Composition API (sin decisión).
 - Tipo de firma para consentimientos: manuscrita capturada (v1) vs firma electrónica avanzada (futuro).
 
+## 10. Avance de implementación
+
+Implementado en esta iteración, sin declarar validación funcional:
+
+- DMO-006: vista 403, selector cuando hay varios negocios y cierre de sesión sin borrar otras preferencias del navegador; los modales existentes admiten ESC y viewport estrecho.
+- DMO-301: tokens iniciales de color, tipografía, espaciado, bordes y capas; varias vistas adoptan los tokens, la migración completa sigue pendiente.
+- DMO-303: se mantiene el sistema de componentes Vue actual y no se añaden Tailwind ni PrimeVue; se evita sumar una librería visual mientras se consolida la base existente.
+- DMO-304: navegación adaptable a móvil con menú plegable y objetivos táctiles de 44 px.
+- DMO-306: interfaz activa en español; se retiró vue-i18n porque no quedaban vistas dependientes de traducciones, y los formatos existentes de módulos clínicos usan `es-CO`/`COP`.
+- DMO-307: el cliente API asigna mensajes legibles por estado HTTP y las vistas administrativas los muestran; deben migrarse los demás consumidores.
+- DMO-401 (frontend): el formulario de registro de cuentas ya no aparece en el acceso. El bloqueo del endpoint y las altas administrativas son cambios del backend y siguen pendientes en su repositorio.
+- DMO-204/205/206: npm queda como gestor oficial y `package-lock.json` es el lockfile reproducible; README usa `npm ci`.
+- DMO-203: se conserva Axios; la capa API común sigue centralizando encabezados y manejo de sesión.
+
+El código anterior no se considera validado en QA, piloto ni producción. No se ejecutaron pruebas en esta iteración.
+
+Siguiente avance:
+
+- DMO-302/305: se creó `StateMessage` para estados de carga, error y vacío con roles accesibles, indicador de carga y respeto por movimiento reducido. Pacientes, profesionales, servicios y tratamientos ya lo usan en sus listados; los formularios y las vistas restantes siguen pendientes de migración.
+- DMO-302: `MainInput` y `TextArea` ahora asocian etiquetas y errores a sus campos mediante atributos ARIA, y notifican correctamente `update:modelValue`.
+- DMO-302/305: agenda comparte el componente de estado en citas del día, búsqueda de pacientes, horarios y detalle.
+- DMO-306: los textos del flujo de solicitud de citas se localizaron al español colombiano.
+- DMO-801: se agregaron pruebas E2E de login sin registro público y navegación móvil; falta ejecutarlas en un entorno con Chromium permitido.
+
 ---
 
 **Confirmación:** este documento es de planificación. No modifica código funcional, no instala dependencias, no hace commits ni push, y no declara como producción nada validado solo en desarrollo aislado.
+
+### Estado de identidad visual global (2026-12-16)
+
+| Entregable | Estado | Evidencia / límite |
+|---|---|---|
+| Tokens de marca, neutros, semánticos, tipografía, spacing y radios | Completado frontend parcial | Centralizados en `src/styles/main.css`; falta migrar colores locales restantes en todos los módulos. |
+| Tema Light/Dark/System | Completado frontend parcial | Preferencia persistente en `src/@core/theme.js`; dark mode implementado para tokens y superficies migradas, cobertura heredada pendiente. |
+| Layout autenticado | Completado frontend parcial | Header, sidebar 248/72, búsqueda a pacientes, selector clínica, perfil y navegación inferior; falta validación visual real. |
+| Componentes globales | Completado frontend parcial | Nuevos DmoButton, DmoIcon, DmoBadge y FormField; consolidación de tables, dialogs, datepickers, menus y APIs pendiente. |
+| Vistas DMO Clinic existentes | Pendiente de implementación transversal | Landing, acceso, cita pública, dashboard, agenda, pacientes, profesionales, servicios, tratamientos/detalle y vistas clínicas registradas; varias mantienen estilos heredados. |
+| DMO Patient | Bloqueado por dependencia de producto/rutas | No hay módulo/rutas de paciente en el router del repositorio; no se inventaron. |
+| Responsive visual (360–1440 px) | Bloqueado por dependencia del entorno | Tests E2E existen; Chromium no inicia con permisos del sandbox. No se declara aprobado ni se adjuntan capturas inexistentes. |
+| Build | Completado frontend | `npm run build` pasó usando shim local temporal para enumeración de interfaces de red; quedan avisos de tamaño webpack. |
+| ESLint / diff | Completado frontend | `npm run lint` (con shim local de interfaces de red), ESLint directo y `git diff --check` pasaron tras los cambios finales. |
+| E2E / responsive | Bloqueado por dependencia del entorno | Se intentaron 42 pruebas; Chromium no inicia (`Operation not permitted`), por lo que los casos no llegaron a sus aserciones. |
+| Unit tests | Pendiente de implementación | `package.json` no define script de pruebas unitarias. |

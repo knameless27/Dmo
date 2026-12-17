@@ -19,10 +19,4 @@ export default {
 
 <style>
 @import "styles/main.css";
-
-.__main-content {
-  display: flex;
-  flex-direction: column;
-  min-height: 89vh;
-}
 </style>

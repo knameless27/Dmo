@@ -1,114 +1,102 @@
+/* DMO Ortho · Modern Healthcare / Human-centered SaaS */
 :root {
-  --white: #f7f6f9;
-  --bg-dark: #303348;
-  --bg-card: #464a66;
-  --secondary: #e4e3f4;
-  --secondary-dark: #c2c0d6;
-  --primary: #7367f0;
-  --info: #3baee0;
-  --danger: #fa69ac;
-  /* --danger: #f2393b; */
-  --success: #28c76f;
+  color-scheme: light;
+  --color-brand-950: #173D46;
+  --color-brand-800: #205660;
+  --color-brand-700: #287D79;
+  --color-brand-500: #399A91;
+  --color-brand-300: #70BDB1;
+  --color-ink: var(--color-brand-950);
+  --color-ink-soft: var(--color-brand-800);
+  --color-primary: var(--color-brand-700);
+  --color-primary-hover: var(--color-brand-800);
+  --color-secondary: #deeeeb;
+  --color-success: #238568;
+  --color-warning: #D69A36;
+  --color-danger: #D65F63;
+  --color-error: var(--color-danger);
+  --color-info: #5484B9;
+  --color-background: #F5F7F6;
+  --color-surface: #FFFFFF;
+  --color-surface-secondary: #EDF1EF;
+  --color-border: #DCE4E0;
+  --color-text: #263B40;
+  --color-text-muted: #718087;
+  --color-text-primary: var(--color-text);
+  --color-text-secondary: var(--color-text-muted);
+  --color-text-inverse: #ffffff;
+  --color-success-soft: #E5F3ED;
+  --color-warning-soft: #FBF1DD;
+  --color-danger-soft: #FBE9E9;
+  --color-info-soft: #E8F0F9;
+  --font-family: "Plus Jakarta Sans", "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  --font-editorial: "Plus Jakarta Sans", sans-serif;
+  --text-caption: 11px; --text-xs: 12px; --text-sm: 12px; --text-md: 14px; --text-lg: 18px; --text-xl: 22px; --text-h1: 28px; --text-display: 32px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+  --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px; --radius-xl: 16px; --radius-2xl: 20px; --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px rgba(23,61,70,.05); --shadow-md: 0 8px 20px rgba(23,61,70,.07);
+  --z-header: 30; --z-modal: 100;
 }
-
-a {
-  cursor: pointer;
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-background: #141F24;
+  --color-surface: #202E34;
+  --color-surface-secondary: #26383E;
+  --color-border: #314249;
+  --color-text: #E8F1EF;
+  --color-text-muted: #A3B4B8;
+  --color-text-primary: var(--color-text);
+  --color-text-secondary: var(--color-text-muted);
+  --color-text-inverse: #E8F1EF;
+  --color-brand-500: #70BDB1;
+  --color-primary: #70BDB1;
+  --color-primary-hover: #8bcfc4;
+  --color-secondary: #26383E;
+  --color-success-soft: #1e3a33;
+  --color-warning-soft: #40351f;
+  --color-danger-soft: #40282c;
+  --color-info-soft: #24374a;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.2);
+  --shadow-md: 0 8px 20px rgba(0,0,0,.22);
 }
-
-body {
-  font-family: Outfit, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
-    "Segoe UI Symbol" !important;
-  margin: 0;
-  padding: 0;
-  background-color: var(--bg-dark);
-  color: var(--white);
-}
-
-button {
-  padding: 0.3%;
-  border-radius: 5px 5px 5px 5px;
-  background-color: var(--secondary);
-  color: var(--primary);
-  border: 0;
-  font-size: large;
-  cursor: pointer;
-}
-
-button:hover {
-  color: var(--info);
-}
-
-button:active {
-  color: var(--primary);
-  background-color: var(--secondary-dark);
-}
-
-.p-3 {
-  padding: 3vw;
-}
-
-.ptb-1 {
-  padding-top: 1vh;
-  padding-bottom: 1vh;
-}
-
-.pt-1 {
-  padding-top: 1vh;
-}
-
-.mb-1 {
-  margin-bottom: 1vh;
-}
-
-.ml-1 {
-  margin-left: 1vw;
-}
-
-.mr-1 {
-  margin-right: 1vw;
-}
-
-a {
-  color: var(--primary);
-  text-decoration: none;
-}
-
-a:hover {
-  color: var(--info);
-}
-
-.b-block {
-  width: 100%;
-  cursor: pointer;
-  padding: 1rem 0;
-}
-
-.b-primary {
-  background-color: var(--primary) !important;
-  color: var(--white) !important;
-  cursor: pointer;
-}
-
-.text-danger {
-  color: var(--danger);
-}
-
-input,
-textarea {
-  padding: 1rem;
-  color: var(--bg-dark);
-  background-color: var(--white);
-  border-radius: 15px 15px;
-  border: 0;
-  border: 1px solid var(--bg-card);
-  font-family: Outfit, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
-    "Segoe UI Symbol" !important;
-}
-
-input:focus,
-textarea:focus {
-  border: 1px solid var(--info);
-  outline: none;
-}
+*,*::before,*::after{box-sizing:border-box}
+html{min-width:320px;background:var(--color-background);scroll-behavior:smooth}
+body{margin:0;background:var(--color-background);color:var(--color-text);font-family:var(--font-family);font-size:var(--text-md);line-height:1.48;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit}button{min-height:40px;padding:.55rem .85rem;border:1px solid transparent;border-radius:var(--radius-sm);background:var(--color-ink);color:white;cursor:pointer;font-size:.84rem;font-weight:600;transition:background .16s ease,border-color .16s ease,color .16s ease}
+button:hover{background:var(--color-primary)}button:disabled{opacity:.55;cursor:not-allowed}
+a{color:var(--color-primary);text-decoration:none}a:hover{text-decoration:underline;color:var(--color-primary-hover)}
+:focus-visible{outline:3px solid #70bdb5;outline-offset:2px}
+input,select,textarea{width:100%;min-width:0;min-height:40px;padding:.55rem .7rem;border:1px solid #cfd5cf;border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-text)}textarea{min-height:92px;resize:vertical}input::placeholder,textarea::placeholder{color:#929b97}input:focus,select:focus,textarea:focus{border-color:var(--color-primary);outline:2px solid #176e6922}
+input[type="checkbox"],input[type="radio"]{width:18px;height:18px;min-height:18px;padding:0;accent-color:var(--color-brand-700)}
+label{color:var(--color-text);font-size:.82rem;font-weight:600}fieldset{min-width:0;border:1px solid var(--color-border)}
+.app-header{box-shadow:0 1px 0 #ffffff12}.main-footer{padding:1rem clamp(1rem,3vw,2.5rem);color:var(--color-text-muted);font-size:.75rem;text-align:left;border-top:1px solid var(--color-border)}
+.__main-content{display:flex;flex-direction:column;min-height:calc(100dvh - 68px);min-width:0}
+.page-heading{margin-bottom:1.2rem}.page-heading h1,h1{font-size:var(--text-display);letter-spacing:-.045em;line-height:1.08;font-weight:650}.eyebrow{color:var(--color-primary);font-size:.68rem;font-weight:750;letter-spacing:.15em;text-transform:uppercase}
+.primary{background:var(--color-primary)!important;color:white!important}.danger{background:#a6443d!important;color:white!important}.state,.feedback,.agenda-state,.agenda-error{padding:.8rem 1rem;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-text)}.text-danger,.error{color:var(--color-error)!important}
+.card,.card-register,.modal{background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-md)}
+.b-block{width:100%}.b-primary{background:var(--color-primary)!important;color:white!important}.ptb-1{padding-block:var(--space-3)}.mb-1{margin-bottom:var(--space-3)}
+@media(min-width:1101px){.__main-content,.main-footer{margin-left:248px}[data-sidebar="collapsed"] .__main-content,[data-sidebar="collapsed"] .main-footer{margin-left:72px}}
+@media(max-width:1100px){.__main-content{min-height:calc(100dvh - 64px)}.main-footer{padding-bottom:calc(1rem + env(safe-area-inset-bottom))}}
+@media(max-width:600px){.__main-content{min-height:calc(100dvh - 58px);padding-bottom:64px}.main-footer{padding-bottom:calc(72px + env(safe-area-inset-bottom))}}
+[data-theme="dark"] body{background:var(--color-background);color:var(--color-text)}
+[data-theme="dark"] :is(.patients-page,.resource-page,.treatments-page,.treatment-detail-page,.agenda-page,.clinical-page,.dashboard-page){color:var(--color-text)}
+[data-theme="dark"] :is(.patient-table,.patient-row,.patient-head,.patient-treatment-summary,.resource-card,.treatment-card,.panel,.card,.state,.feedback,.calendar-panel,.agenda-mobile-day,.daily-card,.visit-card,.document-preview,.metric-strip,.work-panel,.chart-panel){background-color:var(--color-surface);color:var(--color-text);border-color:var(--color-border)}
+[data-theme="dark"] :is(.patient-name,.resource-title,.daily-card-main,.daily-card-main time,.daily-card-main span){color:var(--color-text)}
+[data-theme="dark"] :is(.muted,.eyebrow,.treatment-meta,.patient-row span){color:var(--color-text-muted)}
+[data-theme="dark"] :is(.agenda-page,.agenda-heading h1,.mobile-day-heading h2,.agenda-modal,.agenda-modal h2){color:var(--color-text)}
+[data-theme="dark"] :is(.agenda-filters select,.appointment-form select,.appointment-form input,.appointment-form textarea,.mobile-day-heading input,.agenda-modal textarea){background:var(--color-surface);color:var(--color-text);border-color:var(--color-border)}
+[data-theme="dark"] .first-view,[data-theme="dark"] .public-home{background:var(--color-background);color:var(--color-text)}
+[data-theme="dark"] :is(.patient-treatment-summary,.state-success,.feedback,.status-pill,.panel,.work-panel,.chart-panel){background:var(--color-surface-secondary);color:var(--color-text)}
+[data-theme="dark"] .appointment-list li,[data-theme="dark"] .patient-row,[data-theme="dark"] .resource-card,[data-theme="dark"] .treatment-card{border-color:var(--color-border)}
+[data-theme="dark"] .appointment-list li:nth-child(even),[data-theme="dark"] .patient-row:not(.patient-head):nth-child(odd){background:var(--color-surface-secondary)}
+[data-theme="dark"] .fc{--fc-page-bg-color:var(--color-surface);--fc-neutral-bg-color:var(--color-surface-secondary);--fc-border-color:var(--color-border);--fc-neutral-text-color:var(--color-text-muted);--fc-today-bg-color:#70bdb11c;color:var(--color-text)}
+[data-theme="dark"] .fc .fc-col-header-cell-cushion,[data-theme="dark"] .fc .fc-daygrid-day-number{color:var(--color-text)}
+[data-theme="dark"] .fc .fc-list-day-cushion,[data-theme="dark"] .fc .fc-list-event:hover td{background:var(--color-surface-secondary)}
+[data-theme="dark"] .Vue-Toastification__toast{background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border)}
+[data-theme="dark"] .public-home .hero{background:var(--color-background)}
+[data-theme="dark"] .public-home .product-line{background:var(--color-brand-950);color:#e8f1ef}
+[data-theme="dark"] .public-home .capabilities,[data-theme="dark"] .public-home .public-footer{background:var(--color-background);color:var(--color-text)}
+[data-theme="dark"] .public-home .product-composition{background:var(--color-surface);border-color:var(--color-border);color:var(--color-text)}
+[data-theme="dark"] .public-home .appointment{border-color:var(--color-border)}
+[data-theme="dark"] .toast{background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}

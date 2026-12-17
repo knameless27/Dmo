@@ -17,23 +17,21 @@
       </select>
     </section>
 
-    <p v-if="loading" class="state">Cargando pacientes...</p>
-    <p v-else-if="error" class="state error">{{ error }}</p>
-    <p v-else-if="patients.length === 0" class="state">No hay pacientes para los filtros seleccionados.</p>
+    <StateMessage v-if="loading" kind="loading" message="Cargando pacientes..." />
+    <StateMessage v-else-if="error" kind="error" :message="error" />
+    <StateMessage v-else-if="patients.length === 0" kind="empty" message="No hay pacientes para los filtros seleccionados." />
 
     <div v-else class="patient-table">
       <div class="patient-row patient-head">
         <span>Paciente</span><span>Identificación</span><span>Contacto</span><span>Estado</span><span></span>
       </div>
       <div v-for="patient in patients" :key="patient.id" class="patient-row">
-        <button class="patient-name" type="button" @click="openDetail(patient)">
+        <button class="patient-name" data-label="Paciente" type="button" @click="openDetail(patient)">
           {{ patient.full_name || `${patient.first_name} ${patient.last_name}` }}
         </button>
-        <span>{{ patient.identification_type }} {{ patient.identification_number }}</span>
-        <span>{{ patient.phone || patient.email || "-" }}</span>
-        <span :class="patient.status ? 'status active' : 'status inactive'">
-          {{ patient.status ? "Activo" : "Inactivo" }}
-        </span>
+        <span data-label="Identificación">{{ patient.identification_type }} {{ patient.identification_number }}</span>
+        <span data-label="Contacto">{{ patient.phone || patient.email || "-" }}</span>
+        <DmoBadge data-label="Estado" :variant="patient.status ? 'success' : 'neutral'">{{ patient.status ? "Activo" : "Inactivo" }}</DmoBadge>
         <div class="actions">
           <button type="button" @click="openEdit(patient)">Editar</button>
           <button type="button" class="danger" @click="confirmStatus(patient)">
@@ -130,6 +128,8 @@
 <script>
 import patientApi from "api/patient/index.js";
 import MainModal from "@/components/MainModal.vue";
+import StateMessage from "@/components/StateMessage.vue";
+import DmoBadge from "@/components/DmoBadge.vue";
 
 const emptyForm = () => ({
   first_name: "",
@@ -144,7 +144,7 @@ const emptyForm = () => ({
 });
 
 export default {
-  components: { MainModal },
+  components: { MainModal, StateMessage, DmoBadge },
   data() {
     return {
       patients: [],
@@ -165,7 +165,11 @@ export default {
     };
   },
   created() {
+    this.search = String(this.$route.query.q || "");
     this.loadPatients();
+  },
+  watch: {
+    "$route.query.q"(query) { this.search = String(query || ""); this.loadPatients(); },
   },
   methods: {
     async loadPatients() {
@@ -181,7 +185,7 @@ export default {
           });
           this.patients = response.data?.data || [];
         } catch (error) {
-          this.error = error.response?.data?.message || "No fue posible cargar los pacientes.";
+          this.error = error.userMessage || error.response?.data?.message || "No fue posible cargar los pacientes.";
         } finally {
           this.loading = false;
         }
@@ -227,7 +231,7 @@ export default {
         const errors = error.response?.data?.errors;
         this.formError = errors
           ? Object.values(errors).flat().join(" ")
-          : error.response?.data?.message || "No fue posible guardar el paciente.";
+          : error.userMessage || error.response?.data?.message || "No fue posible guardar el paciente.";
       } finally {
         this.saving = false;
       }
@@ -241,7 +245,7 @@ export default {
       } catch (error) {
         this.detail = {};
         this.detailOpen = false;
-        this.error = error.response?.data?.message || "No fue posible cargar el detalle.";
+        this.error = error.userMessage || error.response?.data?.message || "No fue posible cargar el detalle.";
       }
     },
     treatmentStatusLabel(status) {
@@ -265,7 +269,7 @@ export default {
         this.statusOpen = false;
         await this.loadPatients();
       } catch (error) {
-        this.error = error.response?.data?.message || "No fue posible cambiar el estado.";
+        this.error = error.userMessage || error.response?.data?.message || "No fue posible cambiar el estado.";
         this.statusOpen = false;
       }
     },
@@ -273,42 +277,47 @@ export default {
 };
 </script>
 <style scoped>
-.patients-page { width: 100%; box-sizing: border-box; padding: 2rem; color: #f7f6f9; }
+.patients-page { width: 100%; max-width: 1440px; box-sizing: border-box; padding: clamp(1rem, 2vw, 1.75rem); color: var(--color-text); margin: 0 auto; }
 .page-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; }
-.eyebrow { margin:0; color:#c2c0d6; text-transform:uppercase; font-size:.75rem; letter-spacing:.12em; }
+.eyebrow { margin:0; color:var(--color-text-muted); text-transform:uppercase; font-size:.75rem; letter-spacing:.12em; }
 h1,h2 { margin:.25rem 0 1rem; }
 .filters { display:grid; grid-template-columns:minmax(240px, 1fr) 180px; gap:.75rem; margin-bottom:1rem; }
 .filters input,.filters select { width:100%; box-sizing:border-box; }
-.patient-table { border:1px solid #464a66; border-radius:12px; overflow:hidden; }
-.patient-row { display:grid; grid-template-columns:minmax(180px,1.4fr) 150px minmax(160px,1fr) 90px 170px; gap:.75rem; align-items:center; padding:.85rem 1rem; border-top:1px solid #464a66; }
-.patient-head { border-top:0; background:#464a66; font-size:.85rem; font-weight:700; }
-.patient-name { text-align:left; background:transparent; color:#e4e3f4; padding:0; }
+.patient-table { border:1px solid var(--color-border); border-radius:var(--radius-md); overflow:hidden; background:var(--color-surface); }
+.patient-row { display:grid; grid-template-columns:minmax(180px,1.4fr) minmax(120px,1fr) minmax(140px,1fr) 90px auto; gap:.65rem; align-items:center; padding:.65rem .85rem; border-top:1px solid var(--color-border); }
+.patient-row:not(.patient-head):nth-child(odd) { background:var(--color-background); }
+.patient-head { border-top:0; background:var(--color-background); color:var(--color-text-muted); font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
+.patient-name { text-align:left; background:transparent; color:var(--color-primary); padding:.25rem; }
 .actions { display:flex; gap:.5rem; }
 .actions button,.confirm-actions button { padding:.55rem .7rem; }
 .status { font-weight:700; }
-.status.active { color:#28c76f; }.status.inactive { color:#fa69ac; }
-.danger { background:#fa69ac !important; color:#303348 !important; }
-.primary { background:#7367f0; color:white; }
-.state { padding:1.25rem; text-align:center; background:#464a66; border-radius:10px; }
-.error { color:#ffc1df; }
+.status.active { color:var(--color-success); }.status.inactive { color:var(--color-danger-soft); }
+.danger { background:var(--color-danger-soft) !important; color:var(--color-text-primary) !important; }
+.primary { background:var(--color-primary); color:white; }
+.state { padding:1.25rem; text-align:center; background:var(--color-surface); border-radius:10px; }
+.error { color:var(--color-danger-soft); }
 .patient-form { display:grid; gap:1rem; min-width:min(720px,80vw); }
 .form-grid { display:grid; grid-template-columns:repeat(2,minmax(180px,1fr)); gap:.75rem; }
 .patient-form label { display:grid; gap:.35rem; }
 .patient-form textarea { min-height:90px; resize:vertical; }
 .confirm-actions { display:flex; justify-content:flex-end; gap:.75rem; }
-.patient-treatment-summary { margin-top:1.25rem; padding:1rem; background:#393c53; border-radius:10px; }
+.patient-treatment-summary { margin-top:1.25rem; padding:1rem; background:var(--color-surface-secondary); border-radius:10px; }
 .summary-heading { display:flex; justify-content:space-between; align-items:center; gap:.75rem; }
 .summary-heading h3,.patient-treatment-summary h3 { margin:.4rem 0; }
-.patient-treatment-card { display:flex; justify-content:space-between; gap:.75rem; padding:.55rem 0; border-top:1px solid #5b607e; }
+.patient-treatment-card { display:flex; justify-content:space-between; gap:.75rem; padding:.55rem 0; border-top:1px solid var(--color-border); }
 .patient-treatment-summary li { margin:.4rem 0; }
-.warning { color:#ffd27a; font-weight:700; }
-.muted { color:#c2c0d6; }
+.warning { color:var(--color-warning); font-weight:700; }
+.muted { color:var(--color-text-muted); }
 @media (max-width: 760px) {
   .patients-page { padding:1rem; }
   .page-heading { align-items:flex-end; }
   .filters { grid-template-columns:1fr; }
   .patient-head { display:none; }
-  .patient-row { grid-template-columns:1fr; }
+  .patient-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.4rem .75rem; padding:.85rem; }
+  .patient-name { grid-column:1/-1; font-weight:700; }
+  .patient-row > span::before { content:attr(data-label); display:block; color:var(--color-text-muted); font-size:.72rem; }
+  .patient-row .actions { grid-column:1/-1; }
+  .patient-row .actions button { flex:1; }
   .patient-form { min-width:0; }
   .form-grid { grid-template-columns:1fr; }
 }

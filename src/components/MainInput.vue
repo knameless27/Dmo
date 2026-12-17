@@ -1,18 +1,18 @@
 <template>
     <div class="__input-layout">
-        <b v-if="title">{{ title }}</b>
-        <div class="__input-main">
-            <Field :ref="`${title}-input`" :type="validateType()" :name="name" :value="phone"
-                @input="$emit('update:modelValue', $event.target.value)" :rules="rules" />
-            <small class="text-danger">{{ errors }}</small>
-            <div v-if="type == 'password'">
-                <input type="checkbox" @click="seePassword" /><label>Show password</label>
+        <label v-if="title" :for="inputId">{{ title }}</label>
+        <Field :id="inputId" :name="name" :rules="rules" :value="modelValue || undefined" v-slot="{ field, errors: fieldErrors }">
+            <div class="__input-main">
+                <input v-bind="field" :id="inputId" :type="inputType" :placeholder="placeholder" :aria-invalid="Boolean(displayError(fieldErrors))" :aria-describedby="displayError(fieldErrors) ? `${inputId}-error` : undefined" @input="emitValue" />
+                <small v-if="displayError(fieldErrors)" :id="`${inputId}-error`" class="text-danger" role="alert">{{ displayError(fieldErrors) }}</small>
+                <label v-if="type === 'password'" class="password-toggle"><input v-model="showPassword" type="checkbox" /> Mostrar contraseña</label>
             </div>
-        </div>
+        </Field>
     </div>
 </template>
 <script>
 import { Field } from 'vee-validate';
+let inputSequence = 0;
 
 export default {
     components: {
@@ -54,34 +54,23 @@ export default {
             type: String
         },
     },
-    emits: ["emit:modelValue"],
+    emits: ["update:modelValue"],
     data() {
+        inputSequence += 1;
         return {
-            pwdBool: false,
-            phone: "",
-            layoutButton: this.type == "password" ? "" : "none"
+            inputId: `dmo-input-${this.name || 'field'}-${inputSequence}`,
+            showPassword: false,
         }
     },
-    watch: {
-        pwdBool() {
-            this.validateType()
-        },
-        modelValue() {
-            this.phone = this.modelValue
-        }
+    computed: {
+        inputType() { return this.type === "password" && this.showPassword ? "text" : this.type; },
     },
     methods: {
-        seePassword() {
-            this.pwdBool = !this.pwdBool
+        displayError(fieldErrors) {
+            return this.errors || fieldErrors?.[0] || "";
         },
-        validateType() {
-            if (this.type != 'password') return this.type
-            if (this.pwdBool) {
-                this.phone = this.modelValue
-                this.$emit('update:modelValue', this.phone)
-                return 'text'
-            }
-            return this.type
+        emitValue(event) {
+            this.$emit("update:modelValue", event.target.value);
         }
     }
 }

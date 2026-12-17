@@ -45,9 +45,9 @@
         <h2>{{ formatDayHeading(selectedDate) }}</h2>
         <label>Elegir día<input v-model="selectedDate" type="date" aria-label="Elegir día de agenda" @change="loadDailyAppointments" /></label>
       </div>
-      <p v-if="dailyLoading" class="agenda-state">Cargando citas...</p>
-      <p v-else-if="dailyError" class="agenda-error" role="alert">{{ dailyError }}</p>
-      <p v-else-if="dailyAppointments.length === 0" class="agenda-state">No hay citas para este día.</p>
+      <StateMessage v-if="dailyLoading" kind="loading" message="Cargando citas..." />
+      <StateMessage v-else-if="dailyError" kind="error" :message="dailyError" />
+      <StateMessage v-else-if="dailyAppointments.length === 0" kind="empty" message="No hay citas para este día." />
       <div v-else class="daily-appointments">
         <article v-for="appointment in dailyAppointments" :key="appointment.id" class="daily-card" :data-appointment-id="appointment.id">
           <button type="button" class="daily-card-main" @click="openDetail(appointment)">
@@ -86,9 +86,9 @@
               @input="schedulePatientSearch"
             />
           </label>
-          <p v-if="patientSearchLoading" class="agenda-state">Buscando pacientes...</p>
-          <p v-else-if="patientSearchError" class="agenda-error" role="alert">{{ patientSearchError }}</p>
-          <p v-else-if="patientSearch && patients.length === 0" class="agenda-state">No se encontraron pacientes.</p>
+          <StateMessage v-if="patientSearchLoading" kind="loading" message="Buscando pacientes..." />
+          <StateMessage v-else-if="patientSearchError" kind="error" :message="patientSearchError" />
+          <StateMessage v-else-if="patientSearch && patients.length === 0" kind="empty" message="No se encontraron pacientes." />
           <label v-if="formMode !== 'reschedule'">Paciente
             <select v-model="form.patient_id" required aria-label="Paciente">
               <option value="" disabled>Selecciona un paciente</option>
@@ -133,10 +133,9 @@
               aria-label="Duración en minutos"
             />
           </label>
-          <p v-if="slotsError" class="agenda-error" role="alert">{{ slotsError }}</p>
-          <p v-else-if="!slotsLoading && slotsRequested && slots.length === 0" class="agenda-state">
-            No hay horarios disponibles para esta combinación.
-          </p>
+          <StateMessage v-if="slotsError" kind="error" :message="slotsError" />
+          <StateMessage v-else-if="slotsLoading" kind="loading" message="Consultando horarios..." />
+          <StateMessage v-else-if="slotsRequested && slots.length === 0" kind="empty" message="No hay horarios disponibles para esta combinación." />
           <label v-if="formMode === 'reschedule'">Motivo de reprogramación
             <input v-model.trim="form.reason" maxlength="1000" aria-label="Motivo de reprogramación" />
           </label>
@@ -157,8 +156,8 @@
     <MainModal :showModal="detailOpen" :defaultButton="false" @close-modal="detailOpen = false">
       <div class="agenda-modal">
         <h2>Detalle de la cita</h2>
-        <p v-if="detailLoading" class="agenda-state">Cargando detalle...</p>
-        <p v-else-if="detailError" class="agenda-error" role="alert">{{ detailError }}</p>
+        <StateMessage v-if="detailLoading" kind="loading" message="Cargando detalle..." />
+        <StateMessage v-else-if="detailError" kind="error" :message="detailError" />
         <template v-else-if="detail.id">
           <p><strong>Paciente:</strong> {{ patientName(detail.patient) }}</p>
           <p><strong>Profesional:</strong> {{ relationName(detail.professional) }}</p>
@@ -224,6 +223,7 @@ import patientApi from "api/patient/index.js";
 import professionalApi from "api/professional/index.js";
 import serviceApi from "api/service/index.js";
 import MainModal from "@/components/MainModal.vue";
+import StateMessage from "@/components/StateMessage.vue";
 
 const TIME_ZONE = "America/Bogota";
 const emptyForm = () => ({
@@ -242,7 +242,7 @@ const responseItem = (response) => response?.data?.data || response?.data || res
 
 export default {
   name: "AgendaView",
-  components: { FullCalendar, MainModal },
+  components: { FullCalendar, MainModal, StateMessage },
   data() {
     return {
       appointments: [],
@@ -340,7 +340,7 @@ export default {
         this.professionals = responseList(professionalResponse);
         this.services = responseList(serviceResponse);
       } catch (error) {
-        this.optionsError = error.response?.data?.message || "No fue posible cargar profesionales y servicios.";
+        this.optionsError = error.userMessage || error.response?.data?.message || "No fue posible cargar profesionales y servicios.";
       }
     },
     queryFilters() {
@@ -368,7 +368,7 @@ export default {
           extendedProps: { appointment },
         })));
       } catch (error) {
-        this.calendarError = error.response?.data?.message || "No fue posible cargar las citas del calendario.";
+        this.calendarError = error.userMessage || error.response?.data?.message || "No fue posible cargar las citas del calendario.";
         failureCallback(error);
       }
     },
@@ -384,7 +384,7 @@ export default {
         });
         this.dailyAppointments = responseList(response);
       } catch (error) {
-        this.dailyError = error.response?.data?.message || "No fue posible cargar las citas de este día.";
+        this.dailyError = error.userMessage || error.response?.data?.message || "No fue posible cargar las citas de este día.";
       } finally {
         this.dailyLoading = false;
       }
@@ -489,7 +489,7 @@ export default {
         }
       } catch (error) {
         if (requestSequence === this.patientSearchSequence) {
-          this.patientSearchError = error.response?.data?.message || "No fue posible buscar pacientes.";
+          this.patientSearchError = error.userMessage || error.response?.data?.message || "No fue posible buscar pacientes.";
         }
       } finally {
         if (requestSequence === this.patientSearchSequence) this.patientSearchLoading = false;
@@ -524,7 +524,7 @@ export default {
         if (this.formMode === "edit") this.keepCurrentSlot(this.detail);
       } catch (error) {
         if (requestSequence === this.slotsRequestSequence) {
-          this.slotsError = error.response?.data?.message || "No fue posible consultar los horarios disponibles.";
+          this.slotsError = error.userMessage || error.response?.data?.message || "No fue posible consultar los horarios disponibles.";
         }
       } finally {
         if (requestSequence === this.slotsRequestSequence) this.slotsLoading = false;
@@ -735,7 +735,7 @@ export default {
   margin: 0 auto;
   padding: 2rem clamp(1rem, 3vw, 2.5rem);
   gap: 1rem;
-  color: #24263b;
+  color: var(--color-text-primary);
 }
 .agenda-heading, .mobile-day-heading {
   display: flex;
@@ -743,64 +743,64 @@ export default {
   align-items: center;
   gap: 1rem;
 }
-.agenda-heading h1, .mobile-day-heading h2 { margin: 0; color: #24263b; }
-.eyebrow { margin: 0 0 .25rem; color: #7367f0; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
-.primary { padding: .7rem 1rem; background: #6558db; color: #fff; font-size: 1rem; font-weight: 700; }
+.agenda-heading h1, .mobile-day-heading h2 { margin: 0; color: var(--color-text-primary); }
+.eyebrow { margin: 0 0 .25rem; color: var(--color-primary); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.primary { padding: .7rem 1rem; background: var(--color-primary); color: var(--color-surface); font-size: 1rem; font-weight: 700; }
 .agenda-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
 .agenda-filters label, .appointment-form label, .mobile-day-heading label, .agenda-modal > label {
-  display: grid; gap: .4rem; color: #383a50; font-size: .9rem; font-weight: 600;
+  display: grid; gap: .4rem; color: var(--color-text-primary); font-size: .9rem; font-weight: 600;
 }
 .agenda-filters select, .appointment-form select, .appointment-form input, .appointment-form textarea, .mobile-day-heading input, .agenda-modal textarea {
-  box-sizing: border-box; width: 100%; min-height: 2.8rem; padding: .65rem .75rem; border: 1px solid #d6d7e3; border-radius: .5rem; background: #fff; color: #24263b; font: inherit;
+  box-sizing: border-box; width: 100%; min-height: 2.8rem; padding: .65rem .75rem; border: 1px solid var(--color-border); border-radius: .5rem; background: var(--color-surface); color: var(--color-text-primary); font: inherit;
 }
 .appointment-form textarea, .agenda-modal textarea { min-height: 5rem; resize: vertical; }
 .agenda-mobile-day { display: none; }
-.calendar-panel { padding: 1rem; border-radius: .75rem; background: #fff; color: #24263b; box-shadow: 0 5px 20px #17192b18; }
-.agenda-feedback, .agenda-state, .agenda-error { margin: .5rem 0; padding: .8rem 1rem; border-radius: .5rem; background: #f0efff; color: #383264; }
-.agenda-feedback-error { background: #fff0f0; color: #9c2525; }
-.agenda-error { background: #fff0f0; color: #9c2525; }
+.calendar-panel { padding: 1rem; border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text-primary); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); }
+.agenda-feedback, .agenda-state, .agenda-error { margin: .5rem 0; padding: .8rem 1rem; border-radius: .5rem; background: var(--color-info-soft); color: var(--color-brand-950); }
+.agenda-feedback-error { background: var(--color-danger-soft); color: var(--color-danger); }
+.agenda-error { background: var(--color-danger-soft); color: var(--color-danger); }
 .calendar-error { margin-bottom: .75rem; }
-.agenda-modal { width: min(540px, 85vw); color: #24263b; }
-.agenda-modal h2 { margin-top: 0; color: #24263b; }
-.appointment-history { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid #e1e2eb; }
+.agenda-modal { width: min(540px, 85vw); color: var(--color-text-primary); }
+.agenda-modal h2 { margin-top: 0; color: var(--color-text-primary); }
+.appointment-history { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--color-border); }
 .appointment-history h3 { margin: 0 0 .5rem; font-size: 1rem; }
 .appointment-history ol, .appointment-history ul { display: grid; gap: .45rem; padding-left: 1.25rem; }
 .appointment-history p { margin: .25rem 0; }
-.appointment-history time { color: #626477; font-size: .85rem; }
+.appointment-history time { color: var(--color-text-secondary); font-size: .85rem; }
 .appointment-form { display: grid; gap: .85rem; }
 .modal-actions, .detail-actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: flex-end; margin-top: .5rem; }
 .modal-actions button, .detail-actions button, .agenda-modal > button { padding: .65rem .85rem; font-size: .95rem; }
-.danger { background: #fae4e6; color: #a71f2b; }
-.status-pill { display: inline-flex; width: fit-content; padding: .22rem .55rem; border-radius: 2rem; background: #eeeeF7; color: #44445d; font-size: .78rem; font-weight: 700; }
-.status-confirmed { background: #e2f5e9; color: #1b6c3a; }
-.status-completed { background: #e4efff; color: #235995; }
-.status-cancelled { background: #fde7e8; color: #9a3036; }
-.status-no_show { background: #fff0d9; color: #8c5700; }
-.status-scheduled { background: #eeebff; color: #5548b8; }
-:deep(.fc .fc-button-primary) { background: #6558db; border-color: #6558db; }
-:deep(.fc .fc-button-primary:disabled) { background: #a9a4d8; border-color: #a9a4d8; }
+.danger { background: var(--color-danger-soft); color: var(--color-danger); }
+.status-pill { display: inline-flex; width: fit-content; padding: .22rem .55rem; border-radius: 2rem; background: var(--color-surface-secondary); color: var(--color-text-secondary); font-size: .78rem; font-weight: 700; }
+.status-confirmed { background: var(--color-success-soft); color: var(--color-success); }
+.status-completed { background: var(--color-info-soft); color: var(--color-info); }
+.status-cancelled { background: var(--color-danger-soft); color: var(--color-danger); }
+.status-no_show { background: var(--color-warning-soft); color: #80590d; }
+.status-scheduled { background: var(--color-info-soft); color: var(--color-info); }
+:deep(.fc .fc-button-primary) { background: var(--color-primary); border-color: var(--color-primary); }
+:deep(.fc .fc-button-primary:disabled) { background: var(--color-brand-300); border-color: var(--color-brand-300); }
 :deep(.fc .fc-event) { border: 0; padding: 2px 4px; cursor: pointer; }
-:deep(.fc .status-confirmed) { background: #259454; }
-:deep(.fc .status-completed) { background: #3677bd; }
-:deep(.fc .status-cancelled) { background: #b94a51; }
-:deep(.fc .status-no_show) { background: #b0781c; }
+:deep(.fc .status-confirmed) { background: var(--color-success); }
+:deep(.fc .status-completed) { background: var(--color-info); }
+:deep(.fc .status-cancelled) { background: var(--color-danger); }
+:deep(.fc .status-no_show) { background: var(--color-warning); }
 @media (max-width: 700px) {
   .agenda-page { padding: 1.25rem .85rem; }
   .agenda-heading { align-items: flex-start; }
   .agenda-heading h1 { font-size: 1.7rem; }
   .agenda-heading .primary { font-size: .95rem; }
   .agenda-filters { grid-template-columns: 1fr; gap: .5rem; }
-  .agenda-mobile-day { display: block; padding: 1rem; border-radius: .7rem; background: #fff; box-shadow: 0 5px 20px #17192b18; }
+  .agenda-mobile-day { display: block; padding: 1rem; border-radius: var(--radius-lg); background: var(--color-surface); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); }
   .mobile-day-heading { align-items: flex-start; flex-direction: column; }
   .mobile-day-heading h2 { font-size: 1.15rem; text-transform: capitalize; }
   .mobile-day-heading label { display: flex; align-items: center; gap: .5rem; }
   .mobile-day-heading input { width: auto; min-height: 2.4rem; }
   .daily-appointments { display: grid; gap: .7rem; margin-top: .75rem; }
-  .daily-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .55rem; padding: .8rem; border-left: 4px solid #7367f0; border-radius: .45rem; background: #f8f8fc; }
-  .daily-card-main { display: grid; justify-items: start; gap: .2rem; padding: 0; background: transparent; color: #24263b; text-align: left; font-size: .9rem; }
-  .daily-card-main time { color: #6558db; font-size: .84rem; font-weight: 700; }
-  .daily-card-main span { color: #66677b; }
-  .quiet-action { grid-column: 1 / -1; width: fit-content; padding: .35rem .6rem; background: transparent; color: #574bc1; font-size: .85rem; }
+  .daily-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .55rem; padding: .8rem; border-left: 4px solid var(--color-primary); border-radius: .45rem; background: var(--color-surface-secondary); }
+  .daily-card-main { display: grid; justify-items: start; gap: .2rem; padding: 0; background: transparent; color: var(--color-text-primary); text-align: left; font-size: .9rem; }
+  .daily-card-main time { color: var(--color-primary); font-size: .84rem; font-weight: 700; }
+  .daily-card-main span { color: var(--color-text-secondary); }
+  .quiet-action { grid-column: 1 / -1; width: fit-content; padding: .35rem .6rem; background: transparent; color: var(--color-brand-700); font-size: .85rem; }
   .calendar-panel { display: none; }
   .agenda-modal { width: min(540px, 82vw); }
   .detail-actions { justify-content: flex-start; }

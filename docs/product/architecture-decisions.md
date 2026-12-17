@@ -40,8 +40,8 @@
 | # | Decisión | Opciones | Pendiente de |
 |---|----------|----------|--------------|
 | ADR-010 | Motor de BD definitivo para producción | PostgreSQL (validado en QA) | Confirmar que no hay datos MySQL que migrar |
-| ADR-011 | Gestor de paquetes oficial frontend | npm vs pnpm | Decisión basada en compatibilidad, mantenimiento y seguridad |
-| ADR-012 | Cliente HTTP frontend | Mantener Axios vs migrar a ofetch | Evaluar integración estable con Vue 3 |
+| ADR-011 | Gestor de paquetes oficial frontend | npm | Decidido: npm y `package-lock.json`; instalaciones reproducibles con `npm ci` |
+| ADR-012 | Cliente HTTP frontend | Mantener Axios | Se conserva el cliente existente; la capa común centraliza encabezados y errores |
 | ADR-013 | Librería de gráficos | PrimeVue integrado vs ApexCharts/ECharts separada | Evaluar tamaño y necesidades |
 | ADR-014 | Proveedor de notificaciones (email/WhatsApp) | Por definir | No inventar integraciones que no existen |
 | ADR-015 | Proveedor de pagos para planes superiores | Por definir | No implementar cobros recurrentes aún |
@@ -84,11 +84,11 @@ app/
 
 | # | Decisión | Estado |
 |---|----------|--------|
-| FE-001 | Design system con tokens (color, tipografía, espaciado, bordes) | Pendiente (DMO-301) |
-| FE-002 | Un solo sistema UI (Tailwind + PrimeVue candidato, sin librerías competidoras) | Pendiente de evaluación (DMO-303) |
-| FE-003 | Español como idioma principal; formatos Latam/Colombia | Pendiente (DMO-306) |
-| FE-004 | Mobile-first transversal | Pendiente (DMO-308) |
-| FE-005 | Manejo centralizado de errores comprensibles | Pendiente (DMO-307) |
+| FE-001 | Design system con tokens (color, tipografía, espaciado, bordes) | Base implementada en `src/styles/main.css`; migración de vistas pendiente |
+| FE-002 | Componentes Vue propios con tokens; sin añadir Tailwind/PrimeVue en esta etapa | Evaluado; continuar con componentes existentes y evitar peso/dependencias adicionales |
+| FE-003 | Español como idioma activo; formatos Latam/Colombia | Implementado parcialmente; revisar textos restantes y formatos |
+| FE-004 | Mobile-first transversal | Navegación, acceso y vistas de tratamientos adaptados; revisión del resto pendiente |
+| FE-005 | Manejo centralizado de errores comprensibles | Implementado en cliente API para las vistas que consumen `userMessage`; cobertura pendiente |
 | FE-006 | Página pública de clínica separada de app administrativa | Pendiente (DMO-309) |
 | FE-007 | Componente de firma manuscrita (canvas/táctil/mouse) para consentimientos | Pendiente (DMO-913) |
 | FE-008 | Módulo Office Visits separado de componentes de agenda | Pendiente (DMO-903) |

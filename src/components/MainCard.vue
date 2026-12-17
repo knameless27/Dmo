@@ -37,11 +37,12 @@ export default {
 </script>
 <style scoped>
 ._card {
-    background-color: var(--bg-card);
-    color: var(--white);
+    background-color: var(--color-surface);
+    color: var(--color-text);
     display: v-bind(layout);
-    border: 1px solid var(--primary);
-    border-radius: 15px 15px 15px 15px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
 }
 
 ._card img {

@@ -75,7 +75,9 @@ export function setToken(data) {
 
 export function removeCreds() {
   Cookies.remove(TOKEN_KEY);
-  localStorage.clear();
+  localStorage.removeItem("user_data");
+  localStorage.removeItem("active_business_id");
+  window.dispatchEvent(new Event("dmo:auth-changed"));
 }
 
 export function getActiveBusinessId() {

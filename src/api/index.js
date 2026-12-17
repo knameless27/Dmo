@@ -1,5 +1,6 @@
 import axios from "axios";
 import { getToken, getActiveBusinessId, removeCreds } from "auth_store/main.js";
+import { getErrorMessage } from "api/errors.js";
 
 const backUrl = process.env.VUE_APP_BACK_URL || "http://localhost:8000/api/";
 
@@ -33,11 +34,12 @@ const defaultMethod = async ({ data, method, endpoint, id }) => {
     );
     return response.data;
   } catch (error) {
+    error.userMessage = getErrorMessage(error);
     if (error.response?.status === 401) {
       removeCreds();
-      window.location.assign("/login");
+      window.dispatchEvent(new Event("dmo:session-expired"));
     }
-    console.log(error.message ? error.message : error);
+    if (error.response?.status === 403) window.dispatchEvent(new Event("dmo:forbidden"));
     throw error; // Re-lanza el error para manejarlo donde se llame la función
   }
 };

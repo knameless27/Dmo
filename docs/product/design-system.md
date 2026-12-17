@@ -1,101 +1,56 @@
-# DMO — Design System
+# DMO Ortho — sistema visual
 
-**Repositorios:** `Dmo-back` y `Dmo`.  
-**Estado:** requisitos pendientes de implementar; no modificar código durante esta fase de planificación.
+**Estado:** tokens y primera capa global implementados; aplicación transversal parcial. La validación visual queda pendiente porque Chromium no inicia bajo el sandbox disponible.
 
----
+## Dirección
 
-## 1. Alcance
+Modern Healthcare · Human-centered SaaS. Interfaz clínica premium y funcional, con jerarquía legible, densidad de trabajo y superficies suaves. Las composiciones varían según la tarea; los componentes comparten tokens y estados.
 
-Aplica al frontend SPA (`Dmo`) y a los componentes visuales expuestos por el backend cuando sea relevante. Objetivo: una interfaz consistente, accesible, mobile-first y mantenible.
+## Tokens CSS
 
----
+Los tokens viven en `src/styles/main.css` y son consumidos por los componentes y vistas migrados.
 
-## 2. Tokens de diseño
+| Grupo | Tokens base |
+|---|---|
+| Marca | `--color-brand-950: #173D46`, `--color-brand-800: #205660`, `--color-brand-700: #287D79`, `--color-brand-500: #399A91`, `--color-brand-300: #70BDB1` |
+| Neutrales | background `#F5F7F6`, surface `#FFFFFF`, secondary `#EDF1EF`, border `#DCE4E0`, text `#263B40`, muted `#718087` |
+| Estados | success `#238568`, warning `#D69A36`, danger `#D65F63`, info `#5484B9`; fondos suaves definidos en CSS |
+| Tipografía | Plus Jakarta Sans; caption 11, small 12, body 14, H3 18, H2 22, H1 28, display 32 px; números tabulares |
+| Espaciado | `--space-1..12`: 4, 8, 12, 16, 20, 24, 32, 40, 48 px |
+| Radios | 6, 8, 12, 16, 20 px y full |
 
-| Categoría | Tokens propuestos | Uso |
-|-----------|-------------------|-----|
-| Colores | Primario, secundario, éxito, advertencia, error, información, superficie, fondo, texto principal, texto secundario, texto inverso, borde | Colores de marca, estados, fondos, texto, bordes |
-| Tipografía | Familia, tamaños (xs..xxxl), pesos, alturas de línea, letra espaciada | Títulos, cuerpo, etiquetas, subtítulos |
-| Espaciado | Escala 0..12 (4px base), márgenes, rellenos, gaps | Layout, componentes, listas |
-| Bordes | Radio (sm, md, lg, full), grosor, estilo | Botones, inputs, tarjetas, modales |
-| Sombras | sm, md, lg, xl | Tarjetas, modales, dropdowns, tooltips |
-| Breakpoints | xs, sm, md, lg, xl, xxl | Responsive layout |
-| Z-index | base, dropdown, modal, tooltip, toast, overlay | Apilamiento de capas |
+La fuente se carga desde Google Fonts y conserva fallback sans-serif. Sin conexión, el fallback mantiene legibilidad.
 
----
+## Temas
 
-## 3. Paleta de colores
+`src/@core/theme.js` guarda la preferencia `light`, `dark` o `system` en `localStorage`, aplica el tema resuelto en `documentElement[data-theme]` y escucha cambios de preferencia del sistema. El tema oscuro tiene tokens propios y ajustes para superficies, calendario, Toastification y pantallas migradas. Algunas vistas heredadas mantienen declaraciones de color locales, así que aún no se declara cobertura dark global completa.
 
-Se propone una paleta de marca definida por la clínica (colores primario y secundario) más colores semánticos:
+## Layout
 
-- **Primario:** acción principal, marca.
-- **Secundario:** acciones secundarias.
-- **Éxito:** confirmaciones, estados positivos.
-- **Advertencia:** atención, borradores pendientes.
-- **Error:** errores, validaciones fallidas, acciones destructivas.
-- **Información:** avisos, ayudas contextuales.
-- **Superficie:** fondos de tarjetas, componentes elevados.
-- **Fondo:** fondo general de la aplicación.
-- **Texto principal:** títulos, contenido principal.
-- **Texto secundario:** subtítulos, leyendas.
-- **Texto inverso:** texto sobre fondos oscuros.
-- **Borde:** divisores, contornos de inputs.
+- Header autenticado de 64 px (58 px en móvil); sidebar con anchos de 248 y 72 px en escritorio.
+- Sidebar colapsable y persistente en el navegador; navegación móvil inferior para Inicio, Agenda, Pacientes y Más.
+- Tablet y móvil abren navegación en un panel; el contenido reserva el espacio de la navegación inferior y respeta safe-area.
+- Los módulos clínicos nuevos tienen composiciones adaptadas a propósito; la agenda muestra listado diario en móvil.
 
----
+## Componentes compartidos
 
-## 4. Componentes visuales compartidos
+| Componente | Estado actual |
+|---|---|
+| `DmoButton`, `DmoIcon`, `DmoBadge`, `FormField` | Base compartida implementada; adopción parcial |
+| `MainInput`, `TextArea` | Etiquetas/errores accesibles; integración vee-validate en progreso |
+| `MainModal`, `StateMessage`, `MainLoader` | Existentes con mejoras responsive/estados; falta normalizar APIs en todas las vistas |
+| Agenda/calendario, tablas, selects, date picker, drawer, tooltip, pagination | Conservan patrones locales; consolidación pendiente |
 
-Un único sistema UI. No se instalan varias librerías visuales competidoras. Componentes requeridos:
+No se añadió otra librería visual. En el package existente constan `vee-validate` y `@vee-validate/rules`; el historial recuperable no indica nombres adicionales de formularios solicitados.
 
-| Componente | Estado | Notas |
-|------------|--------|-------|
-| Inputs (texto, email, número, fecha, hora, teléfono, contraseña) | Pendiente | Con validación visual y mensajes de error |
-| Selects y autocompletado | Pendiente | Buscables, con grupo de opciones |
-| Date pickers y time pickers | Pendiente | Formato DD/MM/YYYY, HH:mm |
-| Botones (primario, secundario, ghost, peligro, outline) | Pendiente | Estados: default, hover, active, disabled, loading |
-| Modales y dialogs | Pendiente | Scrollables en viewports estrechos, cierre con ESC y clic fuera |
-| Dropdowns | Pendiente | Menús contextuales, selectores de acción |
-| Tabs | Pendiente | Navegación dentro de vistas |
-| Toasts / notificaciones | Pendiente | Éxito, error, advertencia, información |
-| Tooltips | Pendiente | Ayudas contextuales cortas |
-| Data tables | Pendiente | Ordenación, paginación, búsqueda, filas vacías |
-| Paginación | Pendiente | Controles de página, por página |
-| Formularios | Pendiente | Agrupados por secciones, validación por campo |
-| Carga / skeletons / spinners | Pendiente | Estados de carga de página y de sección |
-| Diálogos de confirmación | Pendiente | Acciones destructivas |
-| Badges y etiquetas | Pendiente | Estados de cita, tratamiento, pago |
-| Avatar y imagen de perfil | Pendiente | Fallback con iniciales |
+## Calidad y cobertura
 
----
+- Están definidas pruebas E2E que recorren rutas y viewports 360, 375, 390, 430, 768, 1024, 1280 y 1440 px para detectar overflow.
+- Playwright no pudo arrancar Chromium por `sandbox_host_linux.cc: Check failed ... Operation not permitted`; no hay capturas ni aprobación visual/responsive.
+- En escritorio el contenido compensa el sidebar; en tablet la navegación cambia a panel; en móvil usa barra inferior. La ausencia de inspección real deja pendientes solapes, contraste visual contextual, modales complejos y regresiones específicas de viewport.
+- DMO Patient no tiene rutas en el router actual; no se inventaron rutas ni una aplicación separada.
+- Páginas registradas: acceso, landing pública, solicitud de cita, estado de acceso/403, dashboard, agenda, pacientes, profesionales, servicios, tratamientos y detalle, visitas, procedimientos y consentimientos.
 
-## 5. Reglas de uso
+## Trabajo pendiente
 
-- Los componentes consumen tokens de diseño, no valores hardcodeados.
-- Cada componente maneja estados: vacío, carga, error, éxito.
-- Formularios muestran mensajes de error junto al campo correspondiente.
-- Navegación mobile usable con una mano; áreas táctiles mínimas 44×44 px.
-- Sin scroll horizontal en móvil.
-- Internacionalización: solo español activo; formatos para Latinoamérica/Colombia.
-
----
-
-## 6. Accesibilidad
-
-- Contraste WCAG AA mínimo.
-- Navegación por teclado completa.
-- Etiquetas ARIA en componentes complejos.
-- Foco visible en todos los elementos interactivos.
-- Textos alternativos en imágenes.
-
----
-
-## 7. Estado actual
-
-- No existe design system documentado.
-- Hay múltiples librerías visuales candidatas sin decisión consolidada.
-- Los componentes están dispersos y no comparten tokens.
-
----
-
-**Confirmación:** este documento es de planificación. No modifica código funcional, no instala dependencias, no hace commits ni push.
+Completar migración visual de vistas heredadas, formularios y componentes; revisar estados dark en cada módulo y obtener capturas en un entorno con navegador habilitado. No declarar responsive aprobado hasta ejecutar la matriz de viewports.

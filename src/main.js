@@ -1,24 +1,16 @@
 import { createApp } from "vue";
 import App from "./App.vue";
 import { router } from "@/router/main";
-import { createI18n } from "vue-i18n";
 import pinia from "core/pinia";
-import EN from "@/lang/en.json"
-import FR from "@/lang/fr.json"
 import ToastPlugin from "vue-toast-notification";
 import 'vue-toast-notification/dist/theme-bootstrap.css';
 import "core/validations/validations.js"
+import { applyTheme, installSystemThemeListener } from "@/@core/theme";
 
-const i18n = createI18n({
-  locale: localStorage.getItem("locale"),
-  messages: {
-    EN: EN,
-    FR: FR,
-  }
-});
-
+applyTheme();
+installSystemThemeListener();
+document.documentElement.dataset.sidebar = localStorage.getItem("dmo_sidebar_collapsed") === "true" ? "collapsed" : "expanded";
 const app = createApp(App);
-app.use(i18n);
 app.use(pinia);
 app.use(ToastPlugin);
 app.use(router);

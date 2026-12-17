@@ -21,16 +21,16 @@ export default {
 
 <style scoped>
 details {
-    border: 1px solid var(--primary);
+    border: 1px solid var(--color-border);
     border-radius: 15px 15px 15px 15px;
-    color: var(--white);
-    background-color: var(--bg-card);
+    color: var(--color-text);
+    background-color: var(--color-surface);
 }
 
 details summary {
     border-radius: 15px 15px 15px 15px;
     padding: 1%;
-    background-color: var(--bg-card);
+    background-color: var(--color-surface);
     cursor: pointer;
 }
 

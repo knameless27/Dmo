@@ -21,9 +21,9 @@
     </section>
 
     <p v-if="feedback" class="feedback" role="status">{{ feedback }}</p>
-    <p v-if="loading" class="state" role="status">Cargando tratamientos...</p>
-    <p v-else-if="error" class="state error" role="alert">{{ error }}</p>
-    <p v-else-if="treatments.length === 0" class="state">No hay tratamientos para los filtros seleccionados.</p>
+    <StateMessage v-if="loading" kind="loading" message="Cargando tratamientos..." />
+    <StateMessage v-else-if="error" kind="error" :message="error" />
+    <StateMessage v-else-if="treatments.length === 0" kind="empty" message="No hay tratamientos para los filtros seleccionados." />
 
     <section v-else class="treatment-list" aria-label="Listado de tratamientos">
       <article v-for="treatment in treatments" :key="treatment.id" class="treatment-card">
@@ -89,6 +89,7 @@ import patientApi from "api/patient/index.js";
 import professionalApi from "api/professional/index.js";
 import treatmentApi from "api/treatment/index.js";
 import MainModal from "@/components/MainModal.vue";
+import StateMessage from "@/components/StateMessage.vue";
 
 const responseList = (response) => {
   const data = response?.data?.data || response?.data || [];
@@ -107,7 +108,7 @@ const emptyForm = () => ({
 });
 
 export default {
-  components: { MainModal },
+  components: { MainModal, StateMessage },
   data() {
     return {
       treatments: [],
@@ -251,27 +252,27 @@ export default {
 </script>
 
 <style scoped>
-.treatments-page { width:100%; box-sizing:border-box; padding:2rem; color:#f7f6f9; }
+.treatments-page { width:100%; max-width:1440px; box-sizing:border-box; padding:clamp(1rem,2vw,1.75rem); color:var(--color-text); margin:0 auto; }
 .page-heading { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1.25rem; }
-.eyebrow { margin:0; color:#c2c0d6; text-transform:uppercase; font-size:.75rem; letter-spacing:.12em; }
+.eyebrow { margin:0; color:var(--color-text-muted); text-transform:uppercase; font-size:.75rem; letter-spacing:.12em; }
 h1,h2 { margin:.25rem 0 1rem; }
 .filters { display:grid; grid-template-columns:minmax(240px,1fr) 240px; gap:.75rem; margin-bottom:1rem; }
 .filters label,.treatment-form label { display:grid; gap:.35rem; }
 .filters input,.filters select { width:100%; box-sizing:border-box; }
-.treatment-list { display:grid; gap:.75rem; }
-.treatment-card { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:1rem; background:#464a66; border:1px solid #5b607e; border-radius:12px; }
+.treatment-list { display:grid; gap:0; border-top:1px solid var(--color-border); }
+.treatment-card { display:grid; grid-template-columns:minmax(0,1fr) minmax(160px,auto); justify-content:space-between; align-items:center; gap:1rem; padding:1rem .35rem; background:transparent; border:0; border-bottom:1px solid var(--color-border); border-radius:0; }
 .treatment-main p { margin:.35rem 0; }
-.treatment-title { color:#fff; font-size:1.15rem; font-weight:700; }
+.treatment-title { color:var(--color-ink); font-size:1.02rem; font-weight:700; }
 .treatment-meta { display:flex; flex-direction:column; align-items:flex-end; gap:.55rem; }
-.status-pill { padding:.28rem .6rem; border-radius:999px; background:#393c53; font-weight:700; }
-.status-active { color:#6ee7a4; }.status-planned { color:#bfc7ff; }.status-paused,.warning { color:#ffd27a; }.status-completed { color:#a5e5e8; }.status-cancelled { color:#ff9fc5; }
+.status-pill { padding:.28rem .6rem; border-radius:999px; background:var(--color-background); font-weight:700; }
+.status-active { color:var(--color-success); }.status-planned { color:var(--color-info); }.status-paused,.warning { color:var(--color-warning); }.status-completed { color:var(--color-brand-500); }.status-cancelled { color:var(--color-danger); }
 .warning { font-weight:700; }
-.state,.feedback { padding:1rem; text-align:center; background:#464a66; border-radius:10px; }
-.feedback { text-align:left; background:#253f39; color:#b5f5d6; }
-.error { color:#ffc1df; }
+.state,.feedback { padding:1rem; text-align:center; background:var(--color-surface); border-radius:10px; }
+.feedback { text-align:left; background:var(--color-success-soft); color:var(--color-success); }
+.error { color:var(--color-error); }
 .pagination,.form-actions { display:flex; justify-content:space-between; align-items:center; gap:.75rem; margin-top:1rem; }
 .pagination button,.form-actions button { padding:.55rem .8rem; }
-.primary { background:#7367f0; color:white; }
+.primary { background:var(--color-primary); color:white; }
 .treatment-form { display:grid; gap:1rem; min-width:min(720px,82vw); }
 .form-grid { display:grid; grid-template-columns:repeat(2,minmax(180px,1fr)); gap:.75rem; }
 .form-grid label:last-child:nth-child(odd) { grid-column:1 / -1; }
@@ -281,7 +282,7 @@ h1,h2 { margin:.25rem 0 1rem; }
   .treatments-page { padding:1rem; }
   .page-heading { align-items:flex-end; }
   .filters,.form-grid { grid-template-columns:1fr; }
-  .treatment-card { align-items:flex-start; flex-direction:column; }
+  .treatment-card { grid-template-columns:1fr; align-items:flex-start; }
   .treatment-meta { align-items:flex-start; }
   .treatment-form { min-width:0; }
   .pagination { font-size:.9rem; }

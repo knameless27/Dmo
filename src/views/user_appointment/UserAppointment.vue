@@ -8,18 +8,18 @@
         </select>
     </div>
     <MainModal :showModal="seeModal" @close-modal="setViewModal" :defaultButton="false" v-if="!logged">
-        <strong>Registering and making an appointment for the {{ new Date(dayData.start).toLocaleDateString()
+        <strong>Registro y solicitud de cita para el {{ new Date(dayData.start).toLocaleDateString('es-CO')
             }}</strong>
         <RegisterForm @successRegister="setNewApp" :time="true" />
     </MainModal>
     <MainModal :showModal="seeModal" @close-modal="setViewModal" :defaultButton="false" v-else>
-        <strong>{{ editing ? 'Updating' : 'Making' }} an appointment for the {{ new
-            Date(dayData.start).toLocaleDateString() }}</strong>
+        <strong>{{ editing ? 'Actualización' : 'Solicitud' }} de cita para el {{ new
+            Date(dayData.start).toLocaleDateString('es-CO') }}</strong>
         <div style="padding-bottom:1vh; padding-top: 1vh">
-            <b>Time</b>
+            <b>Hora</b>
             <input type="time" name="xd" id="" v-model="timexd" style="width: 80%">
         </div>
-        <button class="b-block ptb-1 mb-1" type="submit" v-if="!loading" @click="editAppointment">Edit</button>
+        <button class="b-block ptb-1 mb-1" type="submit" v-if="!loading" @click="editAppointment">Guardar cita</button>
         <MainLoader v-else />
     </MainModal>
     <DefCalendar ref="cal" @isModalActive="setViewModal" @dayData="getDayData" />

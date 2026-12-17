@@ -19,9 +19,9 @@
 
     <p v-if="feedback" class="feedback" role="status">{{ feedback }}</p>
     <p v-if="optionsError" class="state error" role="alert">{{ optionsError }}</p>
-    <p v-if="loading" class="state">Cargando profesionales...</p>
-    <p v-else-if="error" class="state error" role="alert">{{ error }}</p>
-    <p v-else-if="professionals.length === 0" class="state">No hay profesionales para los filtros seleccionados.</p>
+    <StateMessage v-if="loading" kind="loading" message="Cargando profesionales..." />
+    <StateMessage v-else-if="error" kind="error" :message="error" />
+    <StateMessage v-else-if="professionals.length === 0" kind="empty" message="No hay profesionales para los filtros seleccionados." />
 
     <section v-else class="resource-list" aria-label="Listado de profesionales">
       <article v-for="professional in professionals" :key="professional.id" class="resource-card">
@@ -123,6 +123,7 @@
 import professionalApi from "api/professional/index.js";
 import serviceApi from "api/service/index.js";
 import MainModal from "@/components/MainModal.vue";
+import StateMessage from "@/components/StateMessage.vue";
 
 const emptyForm = () => ({
   name: "",
@@ -146,7 +147,7 @@ const days = [
 ];
 
 export default {
-  components: { MainModal },
+  components: { MainModal, StateMessage },
   data() {
     return {
       professionals: [],
@@ -187,7 +188,7 @@ export default {
         this.optionsError = "";
       } catch (error) {
         this.services = [];
-        this.optionsError = error.response?.data?.message || "No fue posible cargar el catálogo de servicios.";
+        this.optionsError = error.userMessage || error.response?.data?.message || "No fue posible cargar el catálogo de servicios.";
       }
     },
     scheduleLoad() {
@@ -205,7 +206,7 @@ export default {
         });
         this.professionals = response.data?.data || [];
       } catch (error) {
-        this.error = error.response?.data?.message || "No fue posible cargar los profesionales.";
+        this.error = error.userMessage || error.response?.data?.message || "No fue posible cargar los profesionales.";
       } finally {
         this.loading = false;
       }
@@ -278,7 +279,7 @@ export default {
         const errors = error.response?.data?.errors;
         this.formError = errors
           ? Object.values(errors).flat().join(" ")
-          : error.response?.data?.message || "No fue posible guardar el profesional.";
+          : error.userMessage || error.response?.data?.message || "No fue posible guardar el profesional.";
       } finally {
         this.saving = false;
       }
@@ -292,7 +293,7 @@ export default {
         const response = await professionalApi.getProfessional(professional.id);
         this.detail = response.data;
       } catch (error) {
-        this.detailError = error.response?.data?.message || "No fue posible cargar el detalle.";
+        this.detailError = error.userMessage || error.response?.data?.message || "No fue posible cargar el detalle.";
       } finally {
         this.detailLoading = false;
       }
@@ -310,7 +311,7 @@ export default {
         this.feedback = "Estado del profesional actualizado.";
         await this.loadProfessionals();
       } catch (error) {
-        this.error = error.response?.data?.message || "No fue posible cambiar el estado.";
+        this.error = error.userMessage || error.response?.data?.message || "No fue posible cambiar el estado.";
         this.statusOpen = false;
       } finally {
         this.saving = false;
@@ -321,39 +322,39 @@ export default {
 </script>
 
 <style scoped>
-.resource-page { width: 100%; box-sizing: border-box; padding: 2rem; color: #f7f6f9; }
+.resource-page { width: 100%; max-width: 1440px; box-sizing: border-box; padding: clamp(1rem,2vw,1.75rem); color: var(--color-text); margin:0 auto; }
 .page-heading { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1.25rem; }
-.eyebrow { margin:0; color:#c2c0d6; text-transform:uppercase; font-size:.75rem; letter-spacing:.12em; }
+.eyebrow { margin:0; color:var(--color-text-muted); text-transform:uppercase; font-size:.75rem; letter-spacing:.12em; }
 h1,h2 { margin:.25rem 0 1rem; }
 .filters { display:grid; grid-template-columns:minmax(240px,1fr) 200px; gap:.75rem; margin-bottom:1rem; }
 .filters input,.filters select { width:100%; box-sizing:border-box; }
-.resource-list { display:grid; gap:.75rem; }
-.resource-card { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:1rem; background:#464a66; border:1px solid #5b607e; border-radius:12px; }
+.resource-list { display:grid; gap:0; border-top:1px solid var(--color-border); }
+.resource-card { display:grid; grid-template-columns:minmax(0,1fr) auto; justify-content:space-between; align-items:center; gap:1rem; padding:.9rem .35rem; background:transparent; border:0; border-bottom:1px solid var(--color-border); border-radius:0; }
 .resource-main p { margin:.3rem 0; }
-.resource-title { padding:0; color:#f7f6f9; background:transparent; font-size:1.15rem; font-weight:700; text-align:left; }
+.resource-title { padding:.2rem 0; color:var(--color-ink); background:transparent; font-size:1rem; font-weight:700; text-align:left; }
 .actions,.confirm-actions { display:flex; gap:.5rem; flex-wrap:wrap; }
 .form-actions { display:flex; justify-content:flex-end; gap:.75rem; }
 .actions button,.confirm-actions button,.availability button,.form-actions button { padding:.55rem .7rem; }
-.status { font-weight:700; }.active { color:#28c76f; }.inactive { color:#fa69ac; }
-.danger { background:#fa69ac !important; color:#303348 !important; }
-.primary { background:#7367f0; color:white; }
-.state,.feedback { padding:1rem; text-align:center; background:#464a66; border-radius:10px; }
-.feedback { text-align:left; background:#253f39; color:#b5f5d6; }
-.error { color:#ffc1df; }
-.muted { color:#c2c0d6; }
+.status { font-weight:700; }.active { color:var(--color-success); }.inactive { color:var(--color-danger-soft); }
+.danger { background:var(--color-danger-soft) !important; color:var(--color-text-primary) !important; }
+.primary { background:var(--color-primary); color:white; }
+.state,.feedback { padding:1rem; text-align:center; background:var(--color-surface); border-radius:10px; }
+.feedback { text-align:left; background:var(--color-success-soft); color:var(--color-success); }
+.error { color:var(--color-danger-soft); }
+.muted { color:var(--color-text-muted); }
 .resource-form { display:grid; gap:1rem; min-width:min(760px,82vw); }
 .form-grid { display:grid; grid-template-columns:repeat(2,minmax(180px,1fr)); gap:.75rem; }
 .resource-form label { display:grid; gap:.35rem; }
 .resource-form textarea { min-height:90px; resize:vertical; }
 .resource-form select[multiple] { min-height:7rem; }
-.availability { display:grid; gap:.75rem; border:1px solid #686d8a; border-radius:10px; padding:1rem; }
+.availability { display:grid; gap:.75rem; border:1px solid var(--color-border); border-radius:10px; padding:1rem; }
 .availability-row { display:grid; grid-template-columns:1.2fr 1fr 1fr auto; gap:.6rem; align-items:end; }
 .availability-row label { display:grid; gap:.35rem; }
 @media (max-width:760px) {
   .resource-page { padding:1rem; }
   .page-heading { align-items:flex-end; }
   .filters,.form-grid { grid-template-columns:1fr; }
-  .resource-card { align-items:flex-start; flex-direction:column; }
+  .resource-card { grid-template-columns:1fr; align-items:flex-start; }
   .resource-form { min-width:0; }
   .availability-row { grid-template-columns:1fr 1fr; }
 }
