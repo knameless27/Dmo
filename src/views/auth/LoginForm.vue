@@ -16,13 +16,14 @@ import MainCard from "components/MainCard.vue";
 import DmoButton from "@/components/DmoButton.vue";
 import FormField from "@/components/FormField.vue";
 import auth from "api/auth/index.js";
-import { setToken, setActiveBusinessId } from "auth_store/main.js";
+import { setToken } from "auth_store/main.js";
+import { initializeBusinessContext } from "api/business/context.js";
 import { Form, Field } from "vee-validate";
 import { getErrorMessage } from "api/errors.js";
 
 export default {
   components: { MainCard, FormField, DmoButton, Form, Field },
-  data() { return { loading: false, error: "" }; },
+  data() { return { loading: false, error: this.$route.query.businessContextUnavailable ? "No fue posible comprobar las clínicas de tu cuenta. Inténtalo de nuevo." : "" }; },
   methods: {
     async onSubmitLogin(values) {
       this.loading = true;
@@ -32,11 +33,9 @@ export default {
         const { data, message } = response;
         if (!data?.token) throw new Error(message || "No fue posible iniciar sesión.");
         setToken(data);
-        const businessesResponse = await auth.getBusinesses();
-        const businesses = businessesResponse.data?.data || businessesResponse.data || [];
-        if (businesses.length) setActiveBusinessId(businesses[0].id);
+        const context = await initializeBusinessContext();
         window.dispatchEvent(new Event('dmo:auth-changed'));
-        this.$router.push('/ortho/agenda');
+        this.$router.push(context.activeBusiness ? '/ortho/agenda' : '/onboarding/clinic');
       } catch (error) {
         this.error = getErrorMessage(error, "No fue posible iniciar sesión. Verifica tus datos e inténtalo de nuevo.");
       } finally {

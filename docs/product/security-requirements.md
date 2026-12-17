@@ -1,5 +1,12 @@
 # DMO — Requisitos de Seguridad
 
+## PRODUCTION_BLOCKER: TEMPORARY_SETTINGS_AUTHORIZATION
+
+- Temporalmente abierta: `PUT /api/businesses/{business}` para editar configuración de clínica.
+- Acceso: cualquier rol con membresía activa en ese negocio; requiere auth y membresía validada, sin acceso IDOR ni privilegios globales.
+- Gestión de miembros sigue restringida a Owner/Admin; sin auto-cambios de rol, asignación BusinessOwner ni elevación a Admin por Admin.
+- Antes de producción: reemplazar por capacidades granulares; probar todos los roles, membresía revocada, IDOR, autoelevación, validación de campos, persistencia y aislamiento.
+
 **Repositorios:** `Dmo-back` y `Dmo`.  
 **Estado:** requisitos pendientes de implementar; no modificar código durante esta fase de planificación.
 

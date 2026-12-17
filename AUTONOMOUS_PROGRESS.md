@@ -2,6 +2,24 @@
 
 Actualizado: 2026-12-16. Sin commits ni pushes.
 
+## Ciclo funcional actual — Dashboard
+
+- Infraestructura (DMO-001/002/005/007/012/013/014/208/701/702/703/803): `DEFERRED_PRODUCT_DEVELOPMENT`, conforme a la directiva vigente; workflows preservados.
+- Backend implementado: `GET /api/dashboard` dentro de `auth:sanctum` y `business.context`; permiso de lectura de agenda; consultas agregadas por negocio y ventana temporal; agenda próxima con eager loading y límite de ocho.
+- Frontend implementado: dashboard consume API autenticada; quitados datos estáticos de métricas, citas y gráfico demo. Presenta métricas reales, estados loading/error/empty y etiqueta de rol.
+- Integración: `X-Business-ID` suministrado por cliente API; el middleware resuelve membresía activa y rol.
+- Prueba añadida: contexto requerido, aislamiento frente a otro negocio y respuesta vacía autorizada en `AuthorizationTest`. No ejecutada por PHP ausente y Docker inaccesible; `git diff --check` pendiente en esta sesión.
+- Limitación: métricas clínicas como consentimientos pendientes no se muestran porque no hay persistencia backend conectada; no se inventan.
+- Siguiente: configuración central de clínica; comenzar con información general/contacto persistida usando el modelo Business existente.
+
+## Ciclo funcional siguiente — Información de clínica
+
+- Backend: `PUT /api/businesses/{business}` actualiza nombre, slug único (case-insensitive), correo, teléfono, dirección y zona horaria; política de negocio exige rol autorizado y membresía activa; cambios persistidos sobre campos ya existentes.
+- Frontend: sección autenticada `/ortho/settings`, lectura desde negocios asociados y edición conectada al endpoint; feedback de carga/error/éxito.
+- Prueba añadida: owner actualiza; receptionist recibe 403. No ejecutada localmente.
+- Validación ejecutable pendiente: PHPUnit bloqueado por ausencia de PHP y socket Docker inaccesible; no ejecutar infraestructura según prioridad vigente.
+- Siguiente: completar gestión de usuarios/membresías dentro de configuración, reutilizando rutas existentes y cerrando huecos de autorización/validación.
+
 > Estado revisado tras la auditoría de calidad: las etiquetas "completado" heredadas de informes anteriores no equivalen a aceptación. No hay aprobación responsive ni rework visual completo. Consultar `docs/product/frontend-audit-2026-12-16.md`; las filas aquí debajo son una clasificación inicial, no una declaración de calidad.
 
 ## Clasificación y estado por tarea del roadmap frontend
@@ -96,3 +114,19 @@ Endpoints de encuentros, procedimientos, plantillas/firmas y métricas públicas
 - Inspección visual y capturas: bloqueadas por Chromium sandbox (`Operation not permitted`). No se marcan breakpoints ni modos como visualmente aprobados.
 - Rutas DMO Patient: no existen en el router y no se añadieron para evitar cambiar arbitrariamente arquitectura/rutas. Persisten páginas con CSS heredado, componentes comunes aún no unificados y flujos documentales/financieros ausentes.
 - QA final: `npm run test:e2e` intentó 42 pruebas; las 42 fallaron al iniciar Chromium (`Operation not permitted`) antes de ejecutar los casos. No es evidencia de regresiones funcionales ni de responsive aprobado. No hay script de pruebas unitarias en `package.json`.
+
+## Auditoría de dependencias frontend — continuación
+
+- Se buscó el uso de cada dependencia directa en `src`, configuración y pruebas. `@iconify/vue` no tenía imports ni referencias de runtime: los iconos usados pertenecen al componente local `DmoIcon`.
+- Se retiró `@iconify/vue` de `devDependencies` y del lockfile npm. No se modificaron las demás dependencias ni los cambios preexistentes del lockfile.
+- `npm uninstall --package-lock-only --offline` completó y reportó cero vulnerabilidades en su auditoría local. No sustituye la ejecución del workflow ni una auditoría online actualizada.
+- DMO-207 sigue parcial: la auditoría encontró dependencias directas usadas por configuración de build/polyfills que no se deben retirar por falta de imports directos; falta validar con build y lint cuando el entorno permita correrlos.
+
+## Onboarding, configuración y permisos — DMO-919
+
+- Onboarding `/onboarding/clinic`: tras login consulta `/api/businesses`; sin membresía activa muestra alta inicial; persiste ID retornado por backend. Guard Vue consulta membresías antes de montar páginas que consumen APIs tenant.
+- Contexto centralizado conserva negocio activo si sigue autorizado, cambia a una membresía activa existente si la selección quedó obsoleta, y elimina IDs inválidos. No se establece un negocio ficticio.
+- `/ortho/settings` tiene secciones general, operación, módulos, preferencias, usuarios/roles y capacidades. Configuración se guarda en backend; accesos a módulos reutilizan rutas existentes.
+- Miembros y matriz de capacidades proceden del backend. Asociar usuario existente requiere Owner/Admin; invitaciones por email pendientes. La matriz refleja `BusinessAuthorization`, no permisos visuales inventados.
+- Logo, publicación segura de archivos y notificaciones quedan pendientes por falta de soporte real.
+- `PRODUCTION_BLOCKER: TEMPORARY_SETTINGS_AUTHORIZATION`: edición general temporal para cualquier membresía activa del negocio indicado; no concede permisos globales ni acceso a otro negocio. Debe sustituirse por capacidades granulares y superar pruebas de rol, revocación, IDOR, autoelevación, persistencia e aislamiento.

@@ -3,6 +3,14 @@
 **Repositorio:** `Dmo` (frontend).  
 **Estado:** implementación en curso; las tareas que dependen del backend o requieren decisiones de producto siguen pendientes.
 
+**Prioridad funcional vigente:** Dashboard real → configuración de clínica → usuarios/permisos → agenda → pacientes → Office Visits → procedimientos/tratamientos → consentimientos → finanzas → portal paciente. Infraestructura aplazada como `DEFERRED_PRODUCT_DEVELOPMENT` según `AUTONOMOUS_PROGRESS.md`.
+
+- Configuración clínica (DMO-919): edición conectada de datos generales, zona horaria, horarios, duración, locale/moneda y preferencias del portal; identidad visual/logo y notificaciones quedan pendientes.
+- Onboarding y contexto: consulta membresías tras login; rutas protegidas esperan inicialización y validación de selección activa; sin negocio dirige a onboarding. Onboarding crea primera clínica y guarda el ID devuelto.
+- DMO-919: información general, operación, preferencias y accesos a módulos; miembros/capacidades conectados al backend. Invitación, logo y validación UI end-to-end pendientes.
+- `PRODUCTION_BLOCKER: TEMPORARY_SETTINGS_AUTHORIZATION`: escritura general temporal a miembro activo, documentada como no apta para producción.
+- Horario/duración y preferencias regionales persisten, pero aún no son consumidas por agenda, tarifas o todas las vistas; no se consideran funcionales de extremo a extremo.
+
 **Auditoría de calidad:** estado visual y responsive reabierto tras auditoría estática del 2026-12-16. Ningún módulo se considera responsive aprobado sin evidencia Playwright por viewport. Ver `docs/product/frontend-audit-2026-12-16.md` y `AUTONOMOUS_PROGRESS.md`.
 
 ---
@@ -67,6 +75,7 @@ Define el orden de implementación y los hitos del frontend SPA de DMO. Vinculad
 | DMO-310 | Librería de gráficos y visualizaciones | P2 | Media | DMO-301 | Sprint 5 |
 | DMO-311 | Dashboards con métricas reales | P2 | Alta | DMO-310, backend métricas | Sprint 6 |
 | DMO-918 | Actualizar planes comerciales con consentimientos y encuentros | P2 | Media | DMO-406, DMO-602 | Sprint 5 |
+| DMO-919 | Configuración central de clínica por negocio | P1 | Alta | DMO-011 | Prioridad funcional actual |
 
 ---
 
@@ -122,6 +131,8 @@ Define el orden de implementación y los hitos del frontend SPA de DMO. Vinculad
 - Tipo de firma para consentimientos: manuscrita capturada (v1) vs firma electrónica avanzada (futuro).
 
 ## 10. Avance de implementación
+
+- Dashboard: conectado a `GET /api/dashboard`; abandona el proveedor `demo-local` y presenta métricas persistidas y agenda del día. Prueba de autorización/tenant añadida en backend. Pendiente ejecutar PHPUnit y validar con base de datos existente.
 
 Implementado en esta iteración, sin declarar validación funcional:
 

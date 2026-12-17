@@ -17,6 +17,7 @@
     "@fullcalendar/timegrid": "^6.1.11",
     "@fullcalendar/vue3": "^6.1.11",
     "@vee-validate/rules": "^4.12.8",
+    "axios": "^1.6.8",
     "core-js": "^3.8.3",
     "js-cookie": "^3.0.5",
     "luxon": "^3.7.2",
@@ -29,12 +30,10 @@
   "devDependencies": {
     "@babel/core": "^7.12.16",
     "@babel/eslint-parser": "^7.12.16",
-    "@iconify/vue": "^4.1.2",
     "@playwright/test": "^1.66.0",
     "@vue/cli-plugin-babel": "~5.0.0",
     "@vue/cli-plugin-eslint": "~5.0.0",
     "@vue/cli-service": "~5.0.0",
-    "axios": "^1.6.8",
     "eslint": "^7.32.0",
     "eslint-plugin-vue": "^8.0.3",
     "sass": "^1.75.0"

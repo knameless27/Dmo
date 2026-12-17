@@ -15,6 +15,9 @@ import EncountersView from "@/views/ortho/EncountersView.vue";
 import ProceduresView from "@/views/ortho/ProceduresView.vue";
 import ConsentsView from "@/views/ortho/ConsentsView.vue";
 import DashboardView from "@/views/ortho/DashboardView.vue";
+import ClinicSettingsView from "@/views/ortho/ClinicSettingsView.vue";
+import ClinicOnboardingView from "@/views/ClinicOnboardingView.vue";
+import { initializeBusinessContext } from "api/business/context.js";
 
 const routes = [
   { path: "/", component: HomePage },
@@ -24,6 +27,8 @@ const routes = [
   { path: "/ortho/services", component: ServicesView, meta: { requiresAuth: true } },
   { path: "/ortho/agenda", component: AgendaView, meta: { requiresAuth: true } },
   { path: "/ortho/dashboard", component: DashboardView, meta: { requiresAuth: true } },
+  { path: "/ortho/settings", component: ClinicSettingsView, meta: { requiresAuth: true } },
+  { path: "/onboarding/clinic", component: ClinicOnboardingView, meta: { requiresAuth: true, allowNoBusiness: true } },
   { path: "/ortho/treatments", component: TreatmentsView, meta: { requiresAuth: true } },
   { path: "/ortho/treatments/:id", component: TreatmentDetailView, meta: { requiresAuth: true } },
   { path: "/ortho/encounters", component: EncountersView, meta: { requiresAuth: true } },
@@ -39,9 +44,18 @@ export const router = createRouter({
   routes,
 });
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   if (to.meta.requiresAuth && !getToken()) {
     return "/login";
+  }
+  if (to.meta.requiresAuth) {
+    try {
+      const context = await initializeBusinessContext();
+      if (!context.activeBusiness && !to.meta.allowNoBusiness) return "/onboarding/clinic";
+      if (context.activeBusiness && to.meta.allowNoBusiness) return "/ortho/dashboard";
+    } catch (error) {
+      if (!to.meta.allowNoBusiness) return { path: "/login", query: { businessContextUnavailable: "1" } };
+    }
   }
   return true;
 });

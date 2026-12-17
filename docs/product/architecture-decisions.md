@@ -3,6 +3,10 @@
 **Repositorios:** `Dmo-back` y `Dmo`.  
 **Estado:** planificación y documentación; no se modifica código durante esta fase.
 
+### Decisión vigente: onboarding y contexto de clínica
+
+La creación de la primera clínica y la membresía Owner es atómica. El guard Vue valida la selección usando `GET /api/businesses` antes de cargar rutas tenant-scoped. Los roles de clínica viven en `business_user.role`; la matriz visible proviene de `BusinessAuthorization`. `PRODUCTION_BLOCKER: TEMPORARY_SETTINGS_AUTHORIZATION` identifica la edición general temporal a todo miembro activo.
+
 ---
 
 ## 1. Arquitectura actual (estado real)

@@ -87,3 +87,7 @@ export function getActiveBusinessId() {
 export function setActiveBusinessId(businessId) {
   localStorage.setItem("active_business_id", String(businessId));
 }
+
+export function clearActiveBusinessId() {
+  localStorage.removeItem("active_business_id");
+}

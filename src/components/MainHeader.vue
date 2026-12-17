@@ -23,6 +23,7 @@
       <RouterLink to="/ortho/services" title="Servicios" @click="menuOpen = false"><DmoIcon name="services"/><span>Servicios</span></RouterLink>
       <RouterLink to="/ortho/procedures" title="Procedimientos" @click="menuOpen = false"><DmoIcon name="procedure"/><span>Procedimientos</span></RouterLink>
       <RouterLink to="/ortho/consents" title="Consentimientos" @click="menuOpen = false"><DmoIcon name="consent"/><span>Consentimientos</span></RouterLink>
+      <RouterLink to="/ortho/settings" title="Configuración de clínica" @click="menuOpen = false"><DmoIcon name="settings"/><span>Configuración de clínica</span></RouterLink>
       <div class="nav-bottom"><RouterLink to="/" title="Sitio público" @click="menuOpen = false"><DmoIcon name="home"/><span>Sitio público</span></RouterLink></div>
     </nav>
     <nav v-if="authenticated" class="mobile-navigation" aria-label="Navegación móvil"><RouterLink to="/ortho/dashboard"><DmoIcon name="dashboard"/><span>Inicio</span></RouterLink><RouterLink to="/ortho/agenda"><DmoIcon name="calendar"/><span>Agenda</span></RouterLink><RouterLink to="/ortho/patients"><DmoIcon name="patients"/><span>Pacientes</span></RouterLink><button type="button" @click="menuOpen = !menuOpen"><DmoIcon name="more"/><span>Más</span></button></nav>
@@ -80,6 +81,8 @@ export default {
     switchBusiness(event) {
       this.activeBusinessId = event.target.value;
       setActiveBusinessId(this.activeBusinessId);
+      // Reloading forces every view to refetch with the newly selected tenant
+      // header and prevents data from the previous clinic remaining on screen.
       window.location.reload();
     },
     changeTheme(event) { this.themePreference = event.target.value; setThemePreference(this.themePreference); },

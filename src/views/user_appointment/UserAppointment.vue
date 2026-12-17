@@ -7,12 +7,7 @@
             </option>
         </select>
     </div>
-    <MainModal :showModal="seeModal" @close-modal="setViewModal" :defaultButton="false" v-if="!logged">
-        <strong>Registro y solicitud de cita para el {{ new Date(dayData.start).toLocaleDateString('es-CO')
-            }}</strong>
-        <RegisterForm @successRegister="setNewApp" :time="true" />
-    </MainModal>
-    <MainModal :showModal="seeModal" @close-modal="setViewModal" :defaultButton="false" v-else>
+    <MainModal :showModal="seeModal" @close-modal="setViewModal" :defaultButton="false">
         <strong>{{ editing ? 'Actualización' : 'Solicitud' }} de cita para el {{ new
             Date(dayData.start).toLocaleDateString('es-CO') }}</strong>
         <div style="padding-bottom:1vh; padding-top: 1vh">
@@ -30,7 +25,6 @@ import DefCalendar from "components/calendar/DefCalendar.vue"
 import MainModal from "components/MainModal.vue";
 import apmntService from "api/appointment/index.js"
 import { getUser } from "auth_store/main.js"
-import RegisterForm from "@/components/easyForms/RegisterForm.vue";
 import { formatDate } from "mix/MainMixin.js";
 import auth from "api/auth/index.js";
 import { getActiveBusinessId, setActiveBusinessId } from "auth_store/main.js";
@@ -39,7 +33,6 @@ export default {
     components: {
         DefCalendar,
         MainModal,
-        RegisterForm,
         MainLoader,
     },
     data() {
@@ -78,26 +71,6 @@ export default {
         changeBusiness() {
             setActiveBusinessId(this.activeBusinessId)
             this.$refs.cal?.refetchEvents()
-        },
-        setNewApp(user) {
-            if (!user.time) return this.$toast.open({ message: "Time is required!", type: "info" });
-            const data = {
-                user_id: this.userCreds.user.id,
-                date: formatDate(this.dayData.start, user.time),
-                new_user: !this.logged,
-                appointment_state_id: !this.logged ? null : 1,
-                status: !this.logged ? null : 1,
-            }
-            this.loading = !this.loading
-            apmntService.createAppointment(data).then(({ message, status }) => {
-                this.$toast.open({ message, type: status });
-                this.$refs.cal.refetchEvents()
-                this.loading = !this.loading
-            }).catch(e => {
-                console.log(e);
-                this.loading = !this.loading
-            })
-            this.setViewModal()
         },
         getDayData(dayData) {
             this.dayData = dayData
