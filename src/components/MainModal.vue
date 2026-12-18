@@ -72,6 +72,7 @@ export default {
     padding: 1rem;
     box-sizing: border-box;
     z-index: var(--z-modal);
+    -webkit-overflow-scrolling: touch;
 }
 
 .modal {
@@ -84,7 +85,8 @@ export default {
 
 @media (max-width: 600px) {
     .modal-container { align-items: flex-end; padding: 0; }
-    .modal { width: 100%; max-height: 88dvh; overflow-y: auto; padding: var(--space-4); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+    .modal { width: 100%; max-height: 92dvh; overflow-y: auto; padding: var(--space-4); border-radius: var(--radius-lg) var(--radius-lg) 0 0; -webkit-overflow-scrolling: touch; }
+    .modal-container { -webkit-overflow-scrolling: touch; }
 }
 
 button {

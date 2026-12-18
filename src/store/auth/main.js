@@ -1,5 +1,4 @@
 import { defineStore } from "pinia";
-import Cookies from "js-cookie";
 
 const defaultValue = {
   user: {
@@ -50,31 +49,22 @@ export const userCreds = defineStore({
   },
 });
 
-const TOKEN_KEY = process.env.VUE_APP_TOKEN_KEY || "lumii_token";
-
 export function getToken() {
-  return Cookies.get(TOKEN_KEY);
+  return Boolean(localStorage.getItem("user_data"));
 }
 export function getUser() {
   return JSON.parse(localStorage.getItem("user_data"));
 }
 
 export function setToken(data) {
-  const token = data.token;
   const newData = {
     ...data,
     token: "",
   };
   localStorage.setItem("user_data", JSON.stringify(newData));
-  Cookies.set(TOKEN_KEY, token, {
-    secure: process.env.NODE_ENV === "production",
-    httpOnly: false,
-    sameSite: "Strict",
-  });
 }
 
 export function removeCreds() {
-  Cookies.remove(TOKEN_KEY);
   localStorage.removeItem("user_data");
   localStorage.removeItem("active_business_id");
   window.dispatchEvent(new Event("lumii:auth-changed"));

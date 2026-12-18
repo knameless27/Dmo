@@ -101,6 +101,19 @@ Actualizado: 2026-12-16. Sin commits ni pushes.
 
 Endpoints de encuentros, procedimientos, plantillas/firmas y métricas públicas no están implementados en este repositorio. Se completó la experiencia y almacenamiento demo aislado; falta integración backend, autorización multi-tenant en servidor, auditoría, persistencia segura de documentos y validación legal de consentimiento.
 
+**Backend encounters (6.1) ya disponible:** `EncounterController` expone `ortho/encounters` (index, store, show, update, changeStatus, destroy, interventions, addIntervention) con aislamiento por tenant y estados válidos. `EncountersView.vue` aún usa `clinicalRepository` (`demo-local`) y su contrato de campos difiere del API (`encounter_date` vs `starts_at`, `status` vs `encounter_state_id`); conectarlo es la tarea 6.2 Frontend pendiente.
+
+**Backend procedures (7.1 LUMII-905) ya disponible:** `ProcedureController` expone `ortho/procedures` (index, store, show, update, destroy, changeStatus) con aislamiento por tenant y autorización por rol.
+
+**Backend consentimientos (8.1 LUMII-909 a 911) ya disponible:** `ConsentController` expone `ortho/consent-templates` (index, store, show, update, changeStatus, destroy) y `ortho/consents` (index, store, show, revoke) con aislamiento por tenant, snapshot inmutable de contenido/versión al firmar, y sin update/destroy en registros firmados (solo revocación por estado).
+
+**Cliente API procedures:** `src/api/procedures/index.js` agregado (getProcedures, getProcedure, createProcedure, updateProcedure, changeProcedureStatus, deleteProcedure) siguiendo el patrón de `api/agenda`. `ProceduresView.vue` aún usa `clinicalRepository` (`demo-local`) con un contrato de campos distinto al backend (`estimated_duration`/`active`/`fields` vs `duration_minutes`/`status`); conectar el view al API real es la tarea 7.2 Frontend pendiente.
+
+**Cliente API consentimientos y view (8.2):** `src/api/consent-templates/index.js` y `src/api/consents/index.js` agregados; `ConsentsView.vue` conectado al API real (`ortho/consent-templates` y `ortho/consents`) con denormalización de `patient_name`/`template_name`, plantillas versionadas, activar/desactivar, vista previa, exportar JSON y revocación de registros firmados.
+
+**Backend gestión documental (9.1) ya disponible:** `ClinicalDocumentController` expone `ortho/clinical-documents` (index, store, show, download, update, destroy, versions) con aislamiento por tenant, subida a disco privado con versión incremental, descarga mediante URL firmada temporal (10 min), eliminación lógica y auditoría de acceso en `clinical_document_accesses`.
+
+
 ## Identidad visual global — 2026-12-16
 
 - Se centralizó la paleta de marca solicitada, neutrales, fondos semánticos, tipografía Plus Jakarta Sans, escala de espaciado/radios y tokens de elevación en `src/styles/main.css`.

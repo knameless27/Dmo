@@ -1,42 +1,173 @@
 <template>
   <main class="clinical-page">
     <header class="page-heading"><div><p class="eyebrow">Documentos clínicos</p><h1>Consentimientos</h1><p>Plantillas versionadas y evidencias asociadas a visitas.</p></div><button class="primary" @click="openEditor()">Nueva plantilla</button></header>
-    <StateMessage kind="success" message="Modo demostración local. La firma dibujada no equivale a una firma electrónica certificada ni acredita identidad." />
+    <StateMessage kind="warning" message="La firma dibujada no equivale a una firma electrónica certificada ni acredita identidad." />
     <div class="tabs" role="tablist" aria-label="Secciones de consentimientos"><button :aria-selected="tab==='templates'" role="tab" @click="tab='templates'">Plantillas</button><button :aria-selected="tab==='records'" role="tab" @click="tab='records'">Firmados y estados</button></div>
-    <template v-if="tab==='templates'"><div class="filters"><input v-model="query" type="search" aria-label="Buscar plantilla" placeholder="Buscar plantilla"><select v-model="statusFilter" aria-label="Filtrar plantillas"><option value="">Todas</option><option value="active">Activas</option><option value="inactive">Inactivas</option></select></div><StateMessage v-if="loading" kind="loading" message="Cargando plantillas..."/><StateMessage v-else-if="error" kind="error" :message="error"/><StateMessage v-else-if="filteredTemplates.length===0" kind="empty" message="No hay plantillas para estos filtros."/><section v-else class="cards"><article v-for="template in filteredTemplates" :key="template.id" class="card"><h2>{{ template.name }}</h2><p>Categoría: {{ template.category }} · Versión {{ template.version }} · {{ template.active?'Activa':'Inactiva' }}</p><p>{{ template.body }}</p><p>Campos configurados: {{ template.fields.join(', ')||'Sin campos dinámicos' }}</p><div class="actions"><button @click="preview=template">Vista previa</button><button @click="openEditor(template)">Nueva versión</button><button @click="toggle(template)">{{ template.active?'Desactivar':'Activar' }}</button></div></article></section></template>
-    <template v-else><div class="filters"><input v-model="query" type="search" aria-label="Buscar consentimiento" placeholder="Buscar paciente o plantilla"><select v-model="recordStatus" aria-label="Filtrar estado"><option value="">Todos los estados</option><option value="aceptado_demo">Aceptado (demo)</option><option value="rechazado">Rechazado</option><option value="revocado">Revocado</option><option value="pendiente">Pendiente</option></select></div><StateMessage v-if="filteredRecords.length===0" kind="empty" message="Todavía no hay consentimientos vinculados a visitas clínicas."/><section v-else class="cards"><article v-for="record in filteredRecords" :key="record.id" class="card"><h2>{{ record.template_name }} · v{{ record.template_version }}</h2><p>Paciente: {{ record.patient_name }} · Firmante: {{ record.signed_by }}</p><p>Fecha: {{ formatDate(record.signed_at) }} · Estado: {{ record.status }}</p><p class="notice">La imagen capturada es evidencia local de interfaz, no una firma digital validada.</p><div class="actions"><button @click="preview=record">Ver snapshot</button><button v-if="record.status==='aceptado_demo'" @click="setRecordStatus(record,'revocado')">Marcar revocado</button><button v-if="record.status==='pendiente'" @click="setRecordStatus(record,'rechazado')">Marcar rechazado</button></div></article></section></template>
-    <MainModal :showModal="editorOpen" :defaultButton="false" @close-modal="editorOpen=false"><h2>{{ editor.id?'Crear versión de plantilla':'Nueva plantilla' }}</h2><form class="form" @submit.prevent="saveTemplate"><label>Nombre<input v-model.trim="editor.name" required maxlength="180"></label><label>Categoría<select v-model="editor.category"><option>procedimiento</option><option>tratamiento</option><option>medicamento</option><option>general</option></select></label><label>Texto del documento<textarea v-model="editor.body" rows="9" required maxlength="20000"></textarea></label><label>Campos dinámicos (uno por línea; se insertan como {{ '{campo}' }})<textarea v-model="fieldText" rows="4" placeholder="paciente\nfecha\nprocedimiento"></textarea></label><label class="choice"><input v-model="editor.mandatory" type="checkbox"> Obligatorio cuando se asocie a un procedimiento</label><label class="choice"><input v-model="editor.active" type="checkbox"> Activo para nuevos encuentros</label><StateMessage v-if="formError" kind="error" :message="formError"/><div class="actions"><button type="button" @click="editorOpen=false">Cancelar</button><button class="primary">Guardar plantilla</button></div></form></MainModal>
+    <template v-if="tab==='templates'"><div class="filters"><input v-model="query" type="search" aria-label="Buscar plantilla" placeholder="Buscar plantilla"><select v-model="statusFilter" aria-label="Filtrar plantillas"><option value="">Todas</option><option value="active">Activas</option><option value="inactive">Inactivas</option></select></div><StateMessage v-if="loading" kind="loading" message="Cargando plantillas..."/><StateMessage v-else-if="error" kind="error" :message="error"/><StateMessage v-else-if="filteredTemplates.length===0" kind="empty" message="No hay plantillas para estos filtros."/><section v-else class="cards"><article v-for="template in filteredTemplates" :key="template.id" class="card"><h2>{{ template.name }}</h2><p>Versión {{ template.version }} · {{ template.active?'Activa':'Inactiva' }} · {{ template.mandatory?'Obligatorio':'Opcional' }}</p><p>{{ template.body }}</p><div class="actions"><button @click="preview=template">Vista previa</button><button @click="openEditor(template)">Nueva versión</button><button @click="toggle(template)">{{ template.active?'Desactivar':'Activar' }}</button></div></article></section></template>
+    <template v-else><div class="filters"><input v-model="query" type="search" aria-label="Buscar consentimiento" placeholder="Buscar paciente o plantilla"><select v-model="recordStatus" aria-label="Filtrar estado"><option value="">Todos los estados</option><option value="accepted">Aceptado</option><option value="rejected">Rechazado</option><option value="revoked">Revocado</option><option value="pending">Pendiente</option></select></div><StateMessage v-if="filteredRecords.length===0" kind="empty" message="Todavía no hay consentimientos vinculados a visitas clínicas."/><section v-else class="cards"><article v-for="record in filteredRecords" :key="record.id" class="card"><h2>{{ record.template_name }} · v{{ record.template_version }}</h2><p>Paciente: {{ record.patient_name }} · Firmante: {{ record.signed_by }}</p><p>Fecha: {{ formatDate(record.signed_at) }} · Estado: {{ record.status }}</p><p class="notice">La imagen capturada es evidencia local de interfaz, no una firma digital validada.</p><div class="actions"><button @click="preview=record">Ver snapshot</button><button v-if="record.status==='accepted'" @click="setRecordStatus(record,'revoked')">Marcar revocado</button><button v-if="record.status==='pending'" @click="setRecordStatus(record,'rejected')">Marcar rechazado</button></div></article></section></template>
+    <MainModal :showModal="editorOpen" :defaultButton="false" @close-modal="editorOpen=false"><h2>{{ editor.id?'Crear versión de plantilla':'Nueva plantilla' }}</h2><form class="form" @submit.prevent="saveTemplate"><label>Nombre<input v-model.trim="editor.name" required maxlength="180"></label><label>Versión<input v-model.trim="editor.version" required maxlength="20"></label><label>Texto del documento<textarea v-model="editor.body" rows="9" required maxlength="20000"></textarea></label><label class="choice"><input v-model="editor.mandatory" type="checkbox"> Obligatorio cuando se asocie a un procedimiento</label><label class="choice"><input v-model="editor.active" type="checkbox"> Activo para nuevos encuentros</label><StateMessage v-if="formError" kind="error" :message="formError"/><div class="actions"><button type="button" @click="editorOpen=false">Cancelar</button><button class="primary">Guardar plantilla</button></div></form></MainModal>
     <MainModal :showModal="Boolean(preview)" :defaultButton="false" @close-modal="preview=null"><article v-if="preview" class="document-preview"><h2>{{ preview.name || preview.template_name }}</h2><p>Paciente: {{ preview.patient_name || 'Vista previa · Nombre del paciente' }}</p><p>Fecha: {{ formatDate(preview.signed_at || new Date().toISOString()) }}</p><p class="body">{{ preview.content_snapshot || preview.body }}</p><p>Versión {{ preview.template_version || preview.version }} · {{ preview.status||'Borrador' }}</p><img v-if="preview.signature_data" :src="preview.signature_data" alt="Firma manuscrita capturada en modo demostración"><div class="actions no-print"><button @click="print">Imprimir</button><button @click="exportSnapshot(preview)">Exportar JSON</button></div></article></MainModal>
   </main>
 </template>
 
 <script>
-import { clinicalRepository as repo } from "api/clinical/repository.js";
+import consentTemplatesApi from "api/consent-templates/index.js";
+import consentsApi from "api/consents/index.js";
+import patientApi from "api/patient/index.js";
 import MainModal from "@/components/MainModal.vue";
 import StateMessage from "@/components/StateMessage.vue";
+
 export default {
   components: { MainModal, StateMessage },
-  data() { return { templates: [], signed: [], versions: [], loading: true, error: "", formError: "", tab: "templates", query: "", statusFilter: "", recordStatus: "", editorOpen: false, editor: this.blank(), fieldText: "", preview: null }; },
-  computed: {
-    filteredTemplates() { return this.templates.filter((t) => (!this.statusFilter || (this.statusFilter === "active") === t.active) && (!this.query || t.name.toLowerCase().includes(this.query.toLowerCase()))); },
-    filteredRecords() { return this.signed.filter((r) => (!this.recordStatus || r.status === this.recordStatus) && (!this.query || `${r.patient_name} ${r.template_name}`.toLowerCase().includes(this.query.toLowerCase()))); },
+  data() {
+    return {
+      templates: [],
+      consents: [],
+      patients: [],
+      loading: true,
+      error: "",
+      formError: "",
+      tab: "templates",
+      query: "",
+      statusFilter: "",
+      recordStatus: "",
+      editorOpen: false,
+      editor: this.blank(),
+      preview: null,
+    };
   },
-  async created() { await this.load(); },
-  methods: {
-    blank() { return { id: "", name: "", category: "general", body: "", fields: [], active: true, mandatory: false, version: 1 }; },
-    async load() { this.loading = true; try { [this.templates, this.signed, this.versions] = await Promise.all([repo.list("templates"), repo.list("signedConsents"), repo.list("templateVersions")]); this.error = ""; } catch (error) { this.error = "No fue posible cargar los consentimientos locales."; } finally { this.loading = false; } },
-    openEditor(template) { this.editor = template ? { ...template } : this.blank(); this.fieldText = (this.editor.fields || []).join("\n"); this.formError = ""; this.editorOpen = true; },
-    async saveTemplate() {
-      if (!this.editor.name.trim() || !this.editor.body.trim()) { this.formError = "El nombre y el contenido son obligatorios."; return; }
-      this.editor.fields = this.fieldText.split("\n").map((value) => value.trim()).filter(Boolean);
-      if (this.editor.id) { await repo.save("templateVersions", { ...this.editor }); this.editor.version += 1; }
-      await repo.save("templates", this.editor); this.editorOpen = false; await this.load();
+  computed: {
+    filteredTemplates() {
+      return this.templates.filter((t) => {
+        const byStatus = !this.statusFilter || (this.statusFilter === "active") === t.active;
+        const byQuery = !this.query || t.name.toLowerCase().includes(this.query.toLowerCase());
+        return byStatus && byQuery;
+      });
     },
-    async toggle(template) { await repo.save("templates", { ...template, active: !template.active }); await this.load(); },
-    async setRecordStatus(record, status) { await repo.save("signedConsents", { ...record, status }); await this.load(); },
-    formatDate(value) { return new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)); },
-    print() { window.print(); },
-    exportSnapshot(record) { const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = "consentimiento-demo.json"; link.click(); URL.revokeObjectURL(url); },
+    filteredRecords() {
+      return this.consents.filter((r) => {
+        const byStatus = !this.recordStatus || r.status === this.recordStatus;
+        const byQuery = !this.query || `${r.patient_name} ${r.template_name}`.toLowerCase().includes(this.query.toLowerCase());
+        return byStatus && byQuery;
+      });
+    },
+  },
+  async created() {
+    await this.load();
+  },
+  methods: {
+    blank() {
+      return { id: "", name: "", version: "1.0", body: "", active: true, mandatory: false };
+    },
+    async load() {
+      this.loading = true;
+      this.error = "";
+      try {
+        const [tplRes, conRes, patRes] = await Promise.all([
+          consentTemplatesApi.getConsentTemplates(),
+          consentsApi.getConsents(),
+          patientApi.getPatients({ per_page: 100 }),
+        ]);
+        const tplList = tplRes.data?.data || tplRes.data || [];
+        const conList = conRes.data?.data || conRes.data || [];
+        const patList = patRes.data?.data || patRes.data || [];
+        const patientById = {};
+        patList.forEach((p) => { patientById[p.id] = p; });
+
+        this.templates = tplList.map((t) => ({
+          id: t.id,
+          name: t.name,
+          version: t.version,
+          body: t.content,
+          active: t.status,
+          mandatory: t.required,
+          status: t.status,
+        }));
+        this.consents = conList.map((c) => {
+          const patient = patientById[c.patient_id] || {};
+          const template = this.templates.find((t) => t.id === c.template_id) || {};
+          return {
+            id: c.id,
+            template_name: template.name || "Plantilla",
+            template_version: c.template_version_snapshot,
+            patient_name: patient.full_name || `${patient.first_name || ""} ${patient.last_name || ""}`.trim() || "Paciente",
+            signed_by: c.signed_by,
+            signed_at: c.signed_at,
+            status: c.status,
+            content_snapshot: c.content_snapshot,
+            signature_data: c.signature_data,
+          };
+        });
+      } catch (error) {
+        this.error = error.userMessage || error.response?.data?.message || "No fue posible cargar los consentimientos.";
+      } finally {
+        this.loading = false;
+      }
+    },
+    openEditor(template) {
+      this.editor = template
+        ? { ...template, body: template.body || "", version: String(template.version || "1.0") }
+        : this.blank();
+      this.formError = "";
+      this.editorOpen = true;
+    },
+    async saveTemplate() {
+      this.formError = "";
+      if (!this.editor.name.trim() || !this.editor.body.trim()) {
+        this.formError = "El nombre y el contenido son obligatorios.";
+        return;
+      }
+      const payload = {
+        name: this.editor.name.trim(),
+        version: this.editor.version.trim() || "1.0",
+        content: this.editor.body.trim(),
+        required: !!this.editor.mandatory,
+        status: !!this.editor.active,
+      };
+      try {
+        if (this.editor.id) {
+          await consentTemplatesApi.updateConsentTemplate(this.editor.id, payload);
+        } else {
+          await consentTemplatesApi.createConsentTemplate(payload);
+        }
+        this.editorOpen = false;
+        await this.load();
+      } catch (error) {
+        this.formError = error.userMessage || error.response?.data?.message || "No fue posible guardar la plantilla.";
+      }
+    },
+    async toggle(template) {
+      try {
+        await consentTemplatesApi.changeConsentTemplateStatus(template.id, !template.active);
+        await this.load();
+      } catch (error) {
+        this.error = error.userMessage || error.response?.data?.message || "No fue posible cambiar el estado.";
+      }
+    },
+    async setRecordStatus(record, status) {
+      try {
+        await consentsApi.revokeConsent(record.id, `Estado cambiado a ${status} desde la interfaz.`);
+        await this.load();
+      } catch (error) {
+        this.error = error.userMessage || error.response?.data?.message || "No fue posible cambiar el estado del consentimiento.";
+      }
+    },
+    formatDate(value) {
+      if (!value) return "Sin fecha";
+      return new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+    },
+    print() {
+      window.print();
+    },
+    exportSnapshot(record) {
+      const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "consentimiento.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    },
   },
 };
 </script>
