@@ -1,4 +1,4 @@
-const STORAGE_PREFIX = "dmo:clinical-demo:v1";
+const STORAGE_PREFIX = "lumii:clinical-demo:v1";
 const procedures = [
   { id: "demo-proc-1", name: "Valoración odontológica", category: "odontología", description: "Evaluación clínica general.", duration: 30, active: true, fields: ["Hallazgos", "Plan"] },
   { id: "demo-proc-2", name: "Limpieza dental", category: "odontología", description: "Profilaxis y educación de higiene.", duration: 45, active: true, fields: ["Hallazgos", "Recomendaciones"] },

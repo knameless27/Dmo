@@ -1,3 +1,3 @@
 <template>
-  <footer class="main-footer">DMO · Gestión odontológica</footer>
+  <footer class="main-footer">LUMII · Gestión odontológica</footer>
 </template>

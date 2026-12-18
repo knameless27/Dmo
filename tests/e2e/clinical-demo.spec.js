@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 async function openClinical(page, path) {
   const baseURL = process.env.E2E_BASE_URL || 'http://localhost:8080';
-  await page.context().addCookies([{ name: 'dmo_token', value: 'test-session', url: baseURL }]);
+  await page.context().addCookies([{ name: 'lumii_token', value: 'test-session', url: baseURL }]);
   await page.addInitScript(() => localStorage.setItem('active_business_id', 'e2e-demo-business'));
   await page.goto(path);
 }
@@ -19,7 +19,7 @@ test('clinical visit stores a visit and procedure in the isolated demo repositor
   await page.getByRole('button', { name: 'Guardar visita' }).click();
   await expect(page.getByText('Control de demostración')).toBeVisible();
   await expect(page.getByText('Valoración odontológica').first()).toBeVisible();
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('dmo:clinical-demo:v1:e2e-demo-business')));
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('lumii:clinical-demo:v1:e2e-demo-business')));
   expect(stored.encounters).toHaveLength(1);
 });
 

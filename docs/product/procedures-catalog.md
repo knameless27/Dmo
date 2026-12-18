@@ -1,6 +1,6 @@
-# DMO — Catálogo de Procedimientos
+# LUMII — Catálogo de Procedimientos
 
-**Repositorios:** `Dmo-back` y `Dmo`.  
+**Repositorios:** `Lumii-back` y `Lumii`.  
 **Estado:** requisitos pendientes de implementar; no modificar código durante esta fase de planificación.
 
 ---

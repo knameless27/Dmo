@@ -1,4 +1,4 @@
-# dmo
+# lumii
 
 ## Project setup
 

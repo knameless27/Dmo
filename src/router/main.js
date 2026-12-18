@@ -61,6 +61,6 @@ router.beforeEach(async (to) => {
 });
 
 if (typeof window !== "undefined") {
-  window.addEventListener("dmo:session-expired", () => router.push("/login"));
-  window.addEventListener("dmo:forbidden", () => router.push("/forbidden"));
+  window.addEventListener("lumii:session-expired", () => router.push("/login"));
+  window.addEventListener("lumii:forbidden", () => router.push("/forbidden"));
 }

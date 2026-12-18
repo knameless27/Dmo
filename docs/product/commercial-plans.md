@@ -1,13 +1,13 @@
-# DMO — Planes Comerciales
+# LUMII — Planes Comerciales
 
-**Repositorios:** `Dmo-back` y `Dmo`.  
+**Repositorios:** `Lumii-back` y `Lumii`.  
 **Estado:** requisitos pendientes de implementar; no modificar código durante esta fase de planificación.
 
 ---
 
 ## 1. Alcance
 
-Define los planes de suscripción y reglas de pricing del paquete comercial simple de DMO. No implementa cobros recurrentes ni proveedores de pagos terceros todavía.
+Define los planes de suscripción y reglas de pricing del paquete comercial simple de LUMII. No implementa cobros recurrentes ni proveedores de pagos terceros todavía.
 
 ---
 

@@ -37,9 +37,9 @@ const defaultMethod = async ({ data, method, endpoint, id }) => {
     error.userMessage = getErrorMessage(error);
     if (error.response?.status === 401) {
       removeCreds();
-      window.dispatchEvent(new Event("dmo:session-expired"));
+      window.dispatchEvent(new Event("lumii:session-expired"));
     }
-    if (error.response?.status === 403) window.dispatchEvent(new Event("dmo:forbidden"));
+    if (error.response?.status === 403) window.dispatchEvent(new Event("lumii:forbidden"));
     throw error; // Re-lanza el error para manejarlo donde se llame la función
   }
 };

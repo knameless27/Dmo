@@ -9,7 +9,7 @@ import { applyTheme, installSystemThemeListener } from "@/@core/theme";
 
 applyTheme();
 installSystemThemeListener();
-document.documentElement.dataset.sidebar = localStorage.getItem("dmo_sidebar_collapsed") === "true" ? "collapsed" : "expanded";
+document.documentElement.dataset.sidebar = localStorage.getItem("lumii_sidebar_collapsed") === "true" ? "collapsed" : "expanded";
 const app = createApp(App);
 app.use(pinia);
 app.use(ToastPlugin);

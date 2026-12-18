@@ -5,7 +5,7 @@
         <Field name="email" rules="required|email" v-slot="{ field, errors }"><FormField label="Correo electrónico" name="email" :required="true" :error="errors[0]"><template #default="{ inputId, describedBy, invalid }"><input v-bind="field" :id="inputId" type="email" autocomplete="username" :aria-describedby="describedBy" :aria-invalid="invalid"></template></FormField></Field>
         <Field name="password" rules="required" v-slot="{ field, errors }"><FormField label="Contraseña" name="password" :required="true" :error="errors[0]"><template #default="{ inputId, describedBy, invalid }"><input v-bind="field" :id="inputId" type="password" autocomplete="current-password" :aria-describedby="describedBy" :aria-invalid="invalid"></template></FormField></Field>
         <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-        <DmoButton class="b-block mb-1" type="submit" :loading="loading">{{ loading ? 'Ingresando…' : 'Ingresar' }}</DmoButton>
+        <LumiiButton class="b-block mb-1" type="submit" :loading="loading">{{ loading ? 'Ingresando…' : 'Ingresar' }}</LumiiButton>
       </Form>
     </MainCard>
   </main>
@@ -13,7 +13,7 @@
 
 <script>
 import MainCard from "components/MainCard.vue";
-import DmoButton from "@/components/DmoButton.vue";
+import LumiiButton from "@/components/LumiiButton.vue";
 import FormField from "@/components/FormField.vue";
 import auth from "api/auth/index.js";
 import { setToken } from "auth_store/main.js";
@@ -22,7 +22,7 @@ import { Form, Field } from "vee-validate";
 import { getErrorMessage } from "api/errors.js";
 
 export default {
-  components: { MainCard, FormField, DmoButton, Form, Field },
+  components: { MainCard, FormField, LumiiButton, Form, Field },
   data() { return { loading: false, error: this.$route.query.businessContextUnavailable ? "No fue posible comprobar las clínicas de tu cuenta. Inténtalo de nuevo." : "" }; },
   methods: {
     async onSubmitLogin(values) {
@@ -34,7 +34,7 @@ export default {
         if (!data?.token) throw new Error(message || "No fue posible iniciar sesión.");
         setToken(data);
         const context = await initializeBusinessContext();
-        window.dispatchEvent(new Event('dmo:auth-changed'));
+        window.dispatchEvent(new Event('lumii:auth-changed'));
         this.$router.push(context.activeBusiness ? '/ortho/agenda' : '/onboarding/clinic');
       } catch (error) {
         this.error = getErrorMessage(error, "No fue posible iniciar sesión. Verifica tus datos e inténtalo de nuevo.");

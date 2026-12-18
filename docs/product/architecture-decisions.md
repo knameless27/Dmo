@@ -1,6 +1,6 @@
-# DMO — Decisiones de Arquitectura (ADR)
+# LUMII — Decisiones de Arquitectura (ADR)
 
-**Repositorios:** `Dmo-back` y `Dmo`.  
+**Repositorios:** `Lumii-back` y `Lumii`.  
 **Estado:** planificación y documentación; no se modifica código durante esta fase.
 
 ### Decisión vigente: onboarding y contexto de clínica
@@ -11,7 +11,7 @@ La creación de la primera clínica y la membresía Owner es atómica. El guard 
 
 ## 1. Arquitectura actual (estado real)
 
-- **Monolito modular:** backend Laravel 12 + API REST (Sanctum) en un solo repositorio `Dmo-back`; frontend Vue 3 SPA en `Dmo`.
+- **Monolito modular:** backend Laravel 12 + API REST (Sanctum) en un solo repositorio `Lumii-back`; frontend Vue 3 SPA en `Lumii`.
 - **Base de datos:** PostgreSQL validado en QA aislado; el `docker-compose.yml` raíz fue ajustado a PostgreSQL (puerto 5433 host / 5432 interno) pero no desplegado.
 - **Multi-tenancy:** cabecera `X-Business-ID` resuelta por `ResolveBusinessContext`; validada contra membresía activa del usuario. Modelos con scope `forBusiness($businessId)`.
 - **Autenticación:** Sanctum bearer tokens (estado actual: cookie `httpOnly: false` + `localStorage` — riesgo de seguridad pendiente).
@@ -32,10 +32,10 @@ La creación de la primera clínica y la membresía Owner es atómica. El guard 
 | ADR-004 | Tenant por cabecera `X-Business-ID` + membresía activa | Aislamiento por negocio sin aceptar `business_id` del cliente como autoridad | Vigente |
 | ADR-005 | Usuarios globales separados de pacientes/profesionales de Ortho | Modelo de dominio claro | Vigente |
 | ADR-006 | RBAC por membresía (rol por negocio), no rol global | Un usuario puede tener distinto rol en cada negocio | Vigente |
-| ADR-007 | No registros públicos de usuarios | Alta solo administrativa autorizada | Pendiente de implementar (DMO-401) |
-| ADR-008 | Cuenta inicial SuperAdmin vía seeder idempotente, contraseña por env | Bootstrap controlado sin credenciales hardcodeadas | Pendiente de implementar (DMO-402) |
-| ADR-009 | Módulos clínicos (Office Visits, Procedures, Consent) como dominios separados de Agenda | Desacoplamiento intencional; un encuentro no requiere cita previa | Pendiente de implementar (DMO-915) |
-| ADR-010 | Consentimientos informados como núcleo funcional, no exclusivo del plan IA | Los consentimientos están disponibles en el plan Básico | Pendiente de implementar (DMO-918) |
+| ADR-007 | No registros públicos de usuarios | Alta solo administrativa autorizada | Pendiente de implementar (LUMII-401) |
+| ADR-008 | Cuenta inicial SuperAdmin vía seeder idempotente, contraseña por env | Bootstrap controlado sin credenciales hardcodeadas | Pendiente de implementar (LUMII-402) |
+| ADR-009 | Módulos clínicos (Office Visits, Procedures, Consent) como dominios separados de Agenda | Desacoplamiento intencional; un encuentro no requiere cita previa | Pendiente de implementar (LUMII-915) |
+| ADR-010 | Consentimientos informados como núcleo funcional, no exclusivo del plan IA | Los consentimientos están disponibles en el plan Básico | Pendiente de implementar (LUMII-918) |
 
 ---
 
@@ -93,9 +93,9 @@ app/
 | FE-003 | Español como idioma activo; formatos Latam/Colombia | Implementado parcialmente; revisar textos restantes y formatos |
 | FE-004 | Mobile-first transversal | Navegación, acceso y vistas de tratamientos adaptados; revisión del resto pendiente |
 | FE-005 | Manejo centralizado de errores comprensibles | Implementado en cliente API para las vistas que consumen `userMessage`; cobertura pendiente |
-| FE-006 | Página pública de clínica separada de app administrativa | Pendiente (DMO-309) |
-| FE-007 | Componente de firma manuscrita (canvas/táctil/mouse) para consentimientos | Pendiente (DMO-913) |
-| FE-008 | Módulo Office Visits separado de componentes de agenda | Pendiente (DMO-903) |
+| FE-006 | Página pública de clínica separada de app administrativa | Pendiente (LUMII-309) |
+| FE-007 | Componente de firma manuscrita (canvas/táctil/mouse) para consentimientos | Pendiente (LUMII-913) |
+| FE-008 | Módulo Office Visits separado de componentes de agenda | Pendiente (LUMII-903) |
 
 ---
 
@@ -103,18 +103,18 @@ app/
 
 | # | Decisión | Estado |
 |---|----------|--------|
-| BE-001 | Registro público deshabilitado; alta solo administrativa | Pendiente (DMO-401) |
-| BE-002 | Seeder SuperAdmin idempotente con contraseña por env | Pendiente (DMO-402) |
-| BE-003 | Logs solo SuperAdmin; sin secretos en logs | Pendiente (DMO-404) |
-| BE-004 | Desacoplar agenda con límites de dominio | Pendiente (DMO-405) |
-| BE-005 | Entidades y reglas de pricing/planes (3 niveles) | Pendiente (DMO-406) |
-| BE-006 | Endpoints públicos para página pública de clínica | Pendiente (DMO-407) |
-| BE-007 | Modelo y endpoints de Office Visits / Clinical Encounters | Pendiente (DMO-900, DMO-901) |
-| BE-008 | Modelo y endpoints de catálogo de procedimientos | Pendiente (DMO-905) |
-| BE-009 | Reglas de consentimiento por procedimiento (backend) | Pendiente (DMO-906) |
-| BE-010 | Modelo y endpoints de plantillas de consentimiento | Pendiente (DMO-909) |
-| BE-011 | Modelo y endpoints de consentimiento firmado (evidencia inmutable) | Pendiente (DMO-910) |
-| BE-012 | Validación de consentimiento obligatorio antes de completar encuentro | Pendiente (DMO-911) |
+| BE-001 | Registro público deshabilitado; alta solo administrativa | Pendiente (LUMII-401) |
+| BE-002 | Seeder SuperAdmin idempotente con contraseña por env | Pendiente (LUMII-402) |
+| BE-003 | Logs solo SuperAdmin; sin secretos en logs | Pendiente (LUMII-404) |
+| BE-004 | Desacoplar agenda con límites de dominio | Pendiente (LUMII-405) |
+| BE-005 | Entidades y reglas de pricing/planes (3 niveles) | Pendiente (LUMII-406) |
+| BE-006 | Endpoints públicos para página pública de clínica | Pendiente (LUMII-407) |
+| BE-007 | Modelo y endpoints de Office Visits / Clinical Encounters | Pendiente (LUMII-900, LUMII-901) |
+| BE-008 | Modelo y endpoints de catálogo de procedimientos | Pendiente (LUMII-905) |
+| BE-009 | Reglas de consentimiento por procedimiento (backend) | Pendiente (LUMII-906) |
+| BE-010 | Modelo y endpoints de plantillas de consentimiento | Pendiente (LUMII-909) |
+| BE-011 | Modelo y endpoints de consentimiento firmado (evidencia inmutable) | Pendiente (LUMII-910) |
+| BE-012 | Validación de consentimiento obligatorio antes de completar encuentro | Pendiente (LUMII-911) |
 
 ---
 

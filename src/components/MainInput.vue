@@ -58,7 +58,7 @@ export default {
     data() {
         inputSequence += 1;
         return {
-            inputId: `dmo-input-${this.name || 'field'}-${inputSequence}`,
+            inputId: `lumii-input-${this.name || 'field'}-${inputSequence}`,
             showPassword: false,
         }
     },

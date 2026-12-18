@@ -1,6 +1,6 @@
-# DMO — Encuentros Clínicos / Office Visits
+# LUMII — Encuentros Clínicos / Office Visits
 
-**Repositorios:** `Dmo-back` y `Dmo`.  
+**Repositorios:** `Lumii-back` y `Lumii`.  
 **Estado:** requisitos pendientes de implementar; no modificar código durante esta fase de planificación.
 
 ---

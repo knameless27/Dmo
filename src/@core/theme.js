@@ -1,4 +1,4 @@
-const STORAGE_KEY = "dmo_theme_preference";
+const STORAGE_KEY = "lumii_theme_preference";
 const validThemes = ["light", "dark", "system"];
 
 export function getThemePreference() {
@@ -18,7 +18,7 @@ export function setThemePreference(preference) {
   if (!validThemes.includes(preference)) return;
   localStorage.setItem(STORAGE_KEY, preference);
   applyTheme(preference);
-  window.dispatchEvent(new CustomEvent("dmo:theme-changed", { detail: { preference } }));
+  window.dispatchEvent(new CustomEvent("lumii:theme-changed", { detail: { preference } }));
 }
 
 export function installSystemThemeListener() {

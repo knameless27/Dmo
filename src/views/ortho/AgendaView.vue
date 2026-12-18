@@ -2,7 +2,7 @@
   <main class="agenda-page">
     <header class="agenda-heading">
       <div>
-        <p class="eyebrow">DMO Ortho</p>
+        <p class="eyebrow">LUMII Ortho</p>
         <h1>Agenda</h1>
       </div>
       <button class="primary" type="button" @click="openCreate()">Nueva cita</button>

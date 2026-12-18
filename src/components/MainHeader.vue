@@ -1,9 +1,9 @@
 <template>
   <header class="app-header" :class="{ 'is-authenticated': authenticated }">
-    <RouterLink class="brand" to="/" aria-label="DMO Ortho, inicio"><span class="brand-mark">D</span><span><strong>DMO</strong><small>ORTHO</small></span></RouterLink>
-    <form v-if="authenticated" class="global-search" role="search" @submit.prevent="searchPatients"><DmoIcon name="search" /><input v-model="globalQuery" aria-label="Buscar en DMO Ortho" placeholder="Buscar pacientes…"><kbd>↵</kbd></form>
+    <RouterLink class="brand" to="/" aria-label="LUMII Ortho, inicio"><span class="brand-mark">D</span><span><strong>LUMII</strong><small>ORTHO</small></span></RouterLink>
+    <form v-if="authenticated" class="global-search" role="search" @submit.prevent="searchPatients"><LumiiIcon name="search" /><input v-model="globalQuery" aria-label="Buscar en LUMII Ortho" placeholder="Buscar pacientes…"><kbd>↵</kbd></form>
     <span v-if="authenticated" class="top-context">{{ activeBusinessName }}</span>
-    <label class="theme-control"><DmoIcon name="settings" /><select :value="themePreference" aria-label="Tema visual" @change="changeTheme"><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
+    <label class="theme-control"><LumiiIcon name="settings" /><select :value="themePreference" aria-label="Tema visual" @change="changeTheme"><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
     <div v-if="authenticated" class="profile-menu"><button type="button" class="profile-trigger" :aria-expanded="profileOpen" aria-label="Perfil y sesión" @click="profileOpen = !profileOpen"><span class="avatar">{{ initials }}</span><span class="profile-name">{{ userLabel }}</span></button><div v-if="profileOpen" class="profile-popover"><strong>{{ userLabel }}</strong><small>{{ userEmail }}</small><button type="button" @click="logout">Cerrar sesión</button></div></div>
     <RouterLink v-else class="public-link" to="/login">Acceso de clínica <span aria-hidden="true">↗</span></RouterLink>
     <button v-if="authenticated" class="menu-toggle" type="button" :aria-expanded="menuOpen" aria-controls="main-navigation" @click="menuOpen = !menuOpen">
@@ -13,33 +13,33 @@
       <label v-if="businesses.length > 1" class="business-switcher"><small>CLÍNICA ACTIVA</small><select :value="activeBusinessId" aria-label="Cambiar clínica" @change="switchBusiness"><option v-for="business in businesses" :key="business.id" :value="business.id">{{ business.name || business.business_name || `Clínica ${business.id}` }}</option></select></label>
       <button class="collapse-control" type="button" :aria-label="collapsed ? 'Expandir navegación' : 'Contraer navegación'" @click="toggleSidebar">{{ collapsed ? '»' : '«' }}<span>Contraer</span></button>
       <small class="nav-section">OPERACIÓN</small>
-      <RouterLink to="/ortho/dashboard" title="Centro de operaciones" @click="menuOpen = false"><DmoIcon name="dashboard"/><span>Centro de operaciones</span></RouterLink>
-      <RouterLink to="/ortho/agenda" title="Agenda" @click="menuOpen = false"><DmoIcon name="calendar"/><span>Agenda</span></RouterLink>
-      <RouterLink to="/ortho/patients" title="Pacientes" @click="menuOpen = false"><DmoIcon name="patients"/><span>Pacientes</span></RouterLink>
-      <RouterLink to="/ortho/encounters" title="Visitas clínicas" @click="menuOpen = false"><DmoIcon name="encounter"/><span>Visitas clínicas</span></RouterLink>
-      <RouterLink to="/ortho/treatments" title="Tratamientos" @click="menuOpen = false"><DmoIcon name="treatment"/><span>Tratamientos</span></RouterLink>
+      <RouterLink to="/ortho/dashboard" title="Centro de operaciones" @click="menuOpen = false"><LumiiIcon name="dashboard"/><span>Centro de operaciones</span></RouterLink>
+      <RouterLink to="/ortho/agenda" title="Agenda" @click="menuOpen = false"><LumiiIcon name="calendar"/><span>Agenda</span></RouterLink>
+      <RouterLink to="/ortho/patients" title="Pacientes" @click="menuOpen = false"><LumiiIcon name="patients"/><span>Pacientes</span></RouterLink>
+      <RouterLink to="/ortho/encounters" title="Visitas clínicas" @click="menuOpen = false"><LumiiIcon name="encounter"/><span>Visitas clínicas</span></RouterLink>
+      <RouterLink to="/ortho/treatments" title="Tratamientos" @click="menuOpen = false"><LumiiIcon name="treatment"/><span>Tratamientos</span></RouterLink>
       <small class="nav-section">CONFIGURACIÓN CLÍNICA</small>
-      <RouterLink to="/ortho/professionals" title="Profesionales" @click="menuOpen = false"><DmoIcon name="people"/><span>Profesionales</span></RouterLink>
-      <RouterLink to="/ortho/services" title="Servicios" @click="menuOpen = false"><DmoIcon name="services"/><span>Servicios</span></RouterLink>
-      <RouterLink to="/ortho/procedures" title="Procedimientos" @click="menuOpen = false"><DmoIcon name="procedure"/><span>Procedimientos</span></RouterLink>
-      <RouterLink to="/ortho/consents" title="Consentimientos" @click="menuOpen = false"><DmoIcon name="consent"/><span>Consentimientos</span></RouterLink>
-      <RouterLink to="/ortho/settings" title="Configuración de clínica" @click="menuOpen = false"><DmoIcon name="settings"/><span>Configuración de clínica</span></RouterLink>
-      <div class="nav-bottom"><RouterLink to="/" title="Sitio público" @click="menuOpen = false"><DmoIcon name="home"/><span>Sitio público</span></RouterLink></div>
+      <RouterLink to="/ortho/professionals" title="Profesionales" @click="menuOpen = false"><LumiiIcon name="people"/><span>Profesionales</span></RouterLink>
+      <RouterLink to="/ortho/services" title="Servicios" @click="menuOpen = false"><LumiiIcon name="services"/><span>Servicios</span></RouterLink>
+      <RouterLink to="/ortho/procedures" title="Procedimientos" @click="menuOpen = false"><LumiiIcon name="procedure"/><span>Procedimientos</span></RouterLink>
+      <RouterLink to="/ortho/consents" title="Consentimientos" @click="menuOpen = false"><LumiiIcon name="consent"/><span>Consentimientos</span></RouterLink>
+      <RouterLink to="/ortho/settings" title="Configuración de clínica" @click="menuOpen = false"><LumiiIcon name="settings"/><span>Configuración de clínica</span></RouterLink>
+      <div class="nav-bottom"><RouterLink to="/" title="Sitio público" @click="menuOpen = false"><LumiiIcon name="home"/><span>Sitio público</span></RouterLink></div>
     </nav>
-    <nav v-if="authenticated" class="mobile-navigation" aria-label="Navegación móvil"><RouterLink to="/ortho/dashboard"><DmoIcon name="dashboard"/><span>Inicio</span></RouterLink><RouterLink to="/ortho/agenda"><DmoIcon name="calendar"/><span>Agenda</span></RouterLink><RouterLink to="/ortho/patients"><DmoIcon name="patients"/><span>Pacientes</span></RouterLink><button type="button" @click="menuOpen = !menuOpen"><DmoIcon name="more"/><span>Más</span></button></nav>
+    <nav v-if="authenticated" class="mobile-navigation" aria-label="Navegación móvil"><RouterLink to="/ortho/dashboard"><LumiiIcon name="dashboard"/><span>Inicio</span></RouterLink><RouterLink to="/ortho/agenda"><LumiiIcon name="calendar"/><span>Agenda</span></RouterLink><RouterLink to="/ortho/patients"><LumiiIcon name="patients"/><span>Pacientes</span></RouterLink><button type="button" @click="menuOpen = !menuOpen"><LumiiIcon name="more"/><span>Más</span></button></nav>
   </header>
 </template>
 
 <script>
 import auth from "api/auth/index.js";
-import DmoIcon from "@/components/DmoIcon.vue";
+import LumiiIcon from "@/components/LumiiIcon.vue";
 import { getThemePreference, setThemePreference } from "@/@core/theme";
 import { getToken, getUser, getActiveBusinessId, setActiveBusinessId, removeCreds } from "auth_store/main.js";
 
 export default {
-  components: { DmoIcon },
+  components: { LumiiIcon },
   data() {
-    return { menuOpen: false, profileOpen: false, user: getUser(), collapsed: localStorage.getItem("dmo_sidebar_collapsed") ? localStorage.getItem("dmo_sidebar_collapsed") === "true" : window.matchMedia("(max-width: 1100px)").matches, authenticated: Boolean(getToken()), businesses: [], activeBusinessId: getActiveBusinessId(), themePreference: getThemePreference(), globalQuery: "" };
+    return { menuOpen: false, profileOpen: false, user: getUser(), collapsed: localStorage.getItem("lumii_sidebar_collapsed") ? localStorage.getItem("lumii_sidebar_collapsed") === "true" : window.matchMedia("(max-width: 1100px)").matches, authenticated: Boolean(getToken()), businesses: [], activeBusinessId: getActiveBusinessId(), themePreference: getThemePreference(), globalQuery: "" };
   },
   computed: {
     activeBusinessName() {
@@ -51,12 +51,12 @@ export default {
     initials() { return this.userLabel.split(/\s+/).slice(0,2).map((part)=>part.charAt(0)).join("").toUpperCase(); },
   },
   mounted() {
-    window.addEventListener('dmo:auth-changed', this.syncAuth);
+    window.addEventListener('lumii:auth-changed', this.syncAuth);
     if (this.authenticated) this.loadBusinesses();
     document.documentElement.dataset.sidebar = this.collapsed ? "collapsed" : "expanded";
   },
   beforeUnmount() {
-    window.removeEventListener('dmo:auth-changed', this.syncAuth);
+    window.removeEventListener('lumii:auth-changed', this.syncAuth);
   },
   methods: {
     syncAuth() {
@@ -87,7 +87,7 @@ export default {
     },
     changeTheme(event) { this.themePreference = event.target.value; setThemePreference(this.themePreference); },
     searchPatients() { this.$router.push({ path: "/ortho/patients", query: this.globalQuery ? { q: this.globalQuery } : {} }); this.menuOpen = false; },
-    toggleSidebar() { this.collapsed = !this.collapsed; localStorage.setItem("dmo_sidebar_collapsed", String(this.collapsed)); document.documentElement.dataset.sidebar = this.collapsed ? "collapsed" : "expanded"; },
+    toggleSidebar() { this.collapsed = !this.collapsed; localStorage.setItem("lumii_sidebar_collapsed", String(this.collapsed)); document.documentElement.dataset.sidebar = this.collapsed ? "collapsed" : "expanded"; },
     logout() {
       removeCreds();
       this.authenticated = false;

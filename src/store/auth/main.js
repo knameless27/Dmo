@@ -50,7 +50,7 @@ export const userCreds = defineStore({
   },
 });
 
-const TOKEN_KEY = process.env.VUE_APP_TOKEN_KEY || "dmo_token";
+const TOKEN_KEY = process.env.VUE_APP_TOKEN_KEY || "lumii_token";
 
 export function getToken() {
   return Cookies.get(TOKEN_KEY);
@@ -77,7 +77,7 @@ export function removeCreds() {
   Cookies.remove(TOKEN_KEY);
   localStorage.removeItem("user_data");
   localStorage.removeItem("active_business_id");
-  window.dispatchEvent(new Event("dmo:auth-changed"));
+  window.dispatchEvent(new Event("lumii:auth-changed"));
 }
 
 export function getActiveBusinessId() {

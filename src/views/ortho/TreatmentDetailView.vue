@@ -3,7 +3,7 @@
     <header class="page-heading">
       <div>
         <button class="back-link" type="button" @click="$router.push('/ortho/treatments')">← Tratamientos</button>
-        <p class="eyebrow">DMO Ortho</p>
+        <p class="eyebrow">LUMII Ortho</p>
         <h1>{{ treatment.name || "Detalle del tratamiento" }}</h1>
       </div>
       <div v-if="treatment.id" class="heading-actions">

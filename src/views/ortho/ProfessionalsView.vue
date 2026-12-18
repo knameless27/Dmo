@@ -2,7 +2,7 @@
   <main class="resource-page">
     <header class="page-heading">
       <div>
-        <p class="eyebrow">DMO Ortho</p>
+        <p class="eyebrow">LUMII Ortho</p>
         <h1>Profesionales</h1>
       </div>
       <button class="primary" type="button" @click="openCreate">Nuevo profesional</button>

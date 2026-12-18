@@ -1,13 +1,13 @@
-# DMO — Visión de Producto
+# LUMII — Visión de Producto
 
-**Repositorios:** `Dmo-back` (Laravel 12, PHP 8.4, PostgreSQL) y `Dmo` (Vue 3, Vue CLI 5).  
+**Repositorios:** `Lumii-back` (Laravel 12, PHP 8.4, PostgreSQL) y `Lumii` (Vue 3, Vue CLI 5).  
 **Estado:** desarrollo en QA aislado validado con PostgreSQL. No aprobado para piloto ni producción.
 
 ---
 
-## 1. Qué es DMO
+## 1. Qué es LUMII
 
-DMO es una plataforma SaaS multi-tenant orientada a pequeños negocios, con el primer producto comercial **DMO Ortho** dirigido a clínicas de ortodoncia.
+LUMII es una plataforma SaaS multi-tenant orientada a pequeños negocios, con el primer producto comercial **LUMII Ortho** dirigido a clínicas de ortodoncia.
 
 - **Multi-tenant:** cada clínica (negocio) opera isolada; los datos pertenecen exclusivamente al negocio correspondiente.
 - **Arquitectura:** monolito modular. Backend Laravel + API REST (Sanctum); frontend Vue 3 SPA consumiendo la API.
@@ -34,9 +34,9 @@ No es un sistema de historias clínicas (EMR) ni toma decisiones clínicas. Esa 
 | Ortho: Agenda / Citas | Implementado y validado (CRUD, transiciones, concurrencia) | `AgendaAppointmentsTest.php`; concurrency scripts; Playwright agenda |
 | Ortho: Tratamientos y controles | Implementación parcial (administrativo, no clínico) | `TreatmentTest.php` |
 | Ortho: Pagos | Implementación parcial (sin métodos de pago, sin reportes financieros) | `PaymentController` sin pruebas dedicadas |
-| Ortho: Encuentros Clínicos / Office Visits | No implementado (diseñado en `docs/product/clinical-encounters.md`) | DMO-900..DMO-904 |
-| Ortho: Catálogo de Procedimientos | No implementado (diseñado en `docs/product/procedures-catalog.md`) | DMO-905..DMO-908 |
-| Ortho: Consentimientos Informados | No implementado (diseñado en `docs/product/informed-consent.md`) | DMO-909..DMO-914 |
+| Ortho: Encuentros Clínicos / Office Visits | No implementado (diseñado en `docs/product/clinical-encounters.md`) | LUMII-900..LUMII-904 |
+| Ortho: Catálogo de Procedimientos | No implementado (diseñado en `docs/product/procedures-catalog.md`) | LUMII-905..LUMII-908 |
+| Ortho: Consentimientos Informados | No implementado (diseñado en `docs/product/informed-consent.md`) | LUMII-909..LUMII-914 |
 | Dashboard | Implementación parcial (solo nombre de usuario) | `DashboardController` stub; `DashboardSuperAdminController` defectuoso |
 | Notificaciones / integraciones | No implementado (solo configuración de correo) | `config/mail.php` |
 | Suscripciones / pricing | No implementado | Sin modelo ni rutas |
@@ -56,7 +56,7 @@ No es un sistema de historias clínicas (EMR) ni toma decisiones clínicas. Esa 
 
 ## 5. Responsabilidades: frontend vs backend
 
-### Backend (`Dmo-back`)
+### Backend (`Lumii-back`)
 - API REST bajo `routes/api.php` con middleware `auth:sanctum` y `business.context`.
 - Resolución del negocio activo vía cabecera `X-Business-ID` (`ResolveBusinessContext`).
 - Autorización mediante políticas (`app/Policies`) y matriz `BusinessAuthorization`.
@@ -65,7 +65,7 @@ No es un sistema de historias clínicas (EMR) ni toma decisiones clínicas. Esa 
 - Migraciones y seeders en `database/`.
 - No implementa lógica de presentación; devuelve JSON.
 
-### Frontend (`Dmo`)
+### Frontend (`Lumii`)
 - SPA Vue 3 con Vue Router, Pinia, Axios, VeeValidate, FullCalendar.
 - Almacena token en cookie (`httpOnly: false`) y `user_data` en `localStorage`.
 - Envía `Authorization: Bearer` y `X-Business-ID` en cada petición API (`src/api/index.js`).
@@ -78,11 +78,11 @@ No es un sistema de historias clínicas (EMR) ni toma decisiones clínicas. Esa 
 
 Ver `docs/product/master-backlog.md` y `docs/audit/roadmap.md`. Dependencias críticas:
 
-- DMO-001 (motor de BD) → DMO-002 (CI PostgreSQL), DMO-702 (imagen con pdo_pgsql).
-- DMO-004 (auth) → DMO-307 (errores frontend), DMO-404 (logs SuperAdmin).
-- DMO-003 (alcance paquete simple) → DMO-602 (planes comerciales).
-- DMO-501 (ADR modularidad) → DMO-405 (desacoplar agenda).
-- DMO-301 (design system) → DMO-302..DMO-311 (componentes y vistas).
+- LUMII-001 (motor de BD) → LUMII-002 (CI PostgreSQL), LUMII-702 (imagen con pdo_pgsql).
+- LUMII-004 (auth) → LUMII-307 (errores frontend), LUMII-404 (logs SuperAdmin).
+- LUMII-003 (alcance paquete simple) → LUMII-602 (planes comerciales).
+- LUMII-501 (ADR modularidad) → LUMII-405 (desacoplar agenda).
+- LUMII-301 (design system) → LUMII-302..LUMII-311 (componentes y vistas).
 
 ---
 
@@ -94,10 +94,10 @@ Ver `docs/product/master-backlog.md` y `docs/audit/roadmap.md`. Dependencias cr�
 4. Tenant resuelto por cabecera `X-Business-ID` validada contra membresía activa.
 5. Usuarios globales separados de pacientes/profesionales de Ortho.
 6. RBAC por membresía (rol por negocio), no por rol global.
-7. No registros públicos de usuarios (requerimiento nuevo DMO-401).
-8. Cuenta inicial SuperAdmin vía seeder idempotente con contraseña por variable de entorno (requerimiento nuevo DMO-402).
-9. Módulos clínicos (Office Visits, Procedimientos, Consentimientos) como dominios separados del módulo de agenda; desacoplamiento intencional (ADR pendiente DMO-915).
-10. Consentimientos informados como núcleo funcional del producto, no característica exclusiva del plan IA (requerimiento DMO-918).
+7. No registros públicos de usuarios (requerimiento nuevo LUMII-401).
+8. Cuenta inicial SuperAdmin vía seeder idempotente con contraseña por variable de entorno (requerimiento nuevo LUMII-402).
+9. Módulos clínicos (Office Visits, Procedimientos, Consentimientos) como dominios separados del módulo de agenda; desacoplamiento intencional (ADR pendiente LUMII-915).
+10. Consentimientos informados como núcleo funcional del producto, no característica exclusiva del plan IA (requerimiento LUMII-918).
 
 ---
 

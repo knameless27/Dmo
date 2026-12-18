@@ -2,7 +2,7 @@
   <main class="patients-page">
     <div class="page-heading">
       <div>
-        <p class="eyebrow">DMO Ortho</p>
+        <p class="eyebrow">LUMII Ortho</p>
         <h1>Pacientes</h1>
       </div>
       <button class="primary" type="button" @click="openCreate">Nuevo paciente</button>
@@ -31,7 +31,7 @@
         </button>
         <span data-label="Identificación">{{ patient.identification_type }} {{ patient.identification_number }}</span>
         <span data-label="Contacto">{{ patient.phone || patient.email || "-" }}</span>
-        <DmoBadge data-label="Estado" :variant="patient.status ? 'success' : 'neutral'">{{ patient.status ? "Activo" : "Inactivo" }}</DmoBadge>
+        <LumiiBadge data-label="Estado" :variant="patient.status ? 'success' : 'neutral'">{{ patient.status ? "Activo" : "Inactivo" }}</LumiiBadge>
         <div class="actions">
           <button type="button" @click="openEdit(patient)">Editar</button>
           <button type="button" class="danger" @click="confirmStatus(patient)">
@@ -129,7 +129,7 @@
 import patientApi from "api/patient/index.js";
 import MainModal from "@/components/MainModal.vue";
 import StateMessage from "@/components/StateMessage.vue";
-import DmoBadge from "@/components/DmoBadge.vue";
+import LumiiBadge from "@/components/LumiiBadge.vue";
 
 const emptyForm = () => ({
   first_name: "",
@@ -144,7 +144,7 @@ const emptyForm = () => ({
 });
 
 export default {
-  components: { MainModal, StateMessage, DmoBadge },
+  components: { MainModal, StateMessage, LumiiBadge },
   data() {
     return {
       patients: [],

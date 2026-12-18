@@ -10,7 +10,7 @@
 <script>
 export default {
     data() {
-        return { inputId: `dmo-textarea-${Math.random().toString(36).slice(2)}` };
+        return { inputId: `lumii-textarea-${Math.random().toString(36).slice(2)}` };
     },
     props: {
         title: {

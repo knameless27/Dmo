@@ -1,4 +1,4 @@
-# Auditoría frontend DMO Ortho — 2026-12-16
+# Auditoría frontend LUMII Ortho — 2026-12-16
 
 ## Método y límites de evidencia
 

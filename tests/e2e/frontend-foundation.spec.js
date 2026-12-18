@@ -12,7 +12,7 @@ test('public login has accessible Spanish fields and no public account registrat
 });
 
 test('forbidden API responses route to the access denied page', async ({ page }) => {
-  await page.context().addCookies([{ name: 'dmo_token', value: 'forbidden-session', url: process.env.E2E_BASE_URL || 'http://localhost:8080' }]);
+  await page.context().addCookies([{ name: 'lumii_token', value: 'forbidden-session', url: process.env.E2E_BASE_URL || 'http://localhost:8080' }]);
   await page.route('**/api/businesses', route => route.fulfill({ status: 403, contentType: 'application/json', body: '{"message":"Forbidden"}' }));
   await page.goto('/');
   await expect(page).toHaveURL(/\/forbidden$/);
@@ -61,7 +61,7 @@ test('authenticated user without a clinic can create the first clinic and contin
 
 test('mobile navigation opens and navigates to login', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.context().addCookies([{ name: 'dmo_token', value: 'mobile-session', url: process.env.E2E_BASE_URL || 'http://localhost:8080' }]);
+  await page.context().addCookies([{ name: 'lumii_token', value: 'mobile-session', url: process.env.E2E_BASE_URL || 'http://localhost:8080' }]);
   await page.addInitScript(() => localStorage.setItem('active_business_id', 'mobile-demo'));
   await page.goto('/');
   const menu = page.getByRole('button', { name: 'Navegación' });

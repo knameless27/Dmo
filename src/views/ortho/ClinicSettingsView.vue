@@ -69,7 +69,7 @@ export default {
         const business = response.data?.data || response.data;
         this.form = { ...this.form, ...business };
         this.success = "Información de la clínica guardada.";
-        window.dispatchEvent(new Event("dmo:business-updated"));
+        window.dispatchEvent(new Event("lumii:business-updated"));
       } catch (error) { this.error = error.userMessage || "No fue posible guardar los cambios."; }
       finally { this.saving = false; }
     },

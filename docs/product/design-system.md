@@ -1,4 +1,4 @@
-# DMO Ortho — sistema visual
+# LUMII Ortho — sistema visual
 
 **Estado:** tokens y primera capa global implementados; aplicación transversal parcial. La validación visual queda pendiente porque Chromium no inicia bajo el sandbox disponible.
 
@@ -36,7 +36,7 @@ La fuente se carga desde Google Fonts y conserva fallback sans-serif. Sin conexi
 
 | Componente | Estado actual |
 |---|---|
-| `DmoButton`, `DmoIcon`, `DmoBadge`, `FormField` | Base compartida implementada; adopción parcial |
+| `LumiiButton`, `LumiiIcon`, `LumiiBadge`, `FormField` | Base compartida implementada; adopción parcial |
 | `MainInput`, `TextArea` | Etiquetas/errores accesibles; integración vee-validate en progreso |
 | `MainModal`, `StateMessage`, `MainLoader` | Existentes con mejoras responsive/estados; falta normalizar APIs en todas las vistas |
 | Agenda/calendario, tablas, selects, date picker, drawer, tooltip, pagination | Conservan patrones locales; consolidación pendiente |
@@ -48,7 +48,7 @@ No se añadió otra librería visual. En el package existente constan `vee-valid
 - Están definidas pruebas E2E que recorren rutas y viewports 360, 375, 390, 430, 768, 1024, 1280 y 1440 px para detectar overflow.
 - Playwright no pudo arrancar Chromium por `sandbox_host_linux.cc: Check failed ... Operation not permitted`; no hay capturas ni aprobación visual/responsive.
 - En escritorio el contenido compensa el sidebar; en tablet la navegación cambia a panel; en móvil usa barra inferior. La ausencia de inspección real deja pendientes solapes, contraste visual contextual, modales complejos y regresiones específicas de viewport.
-- DMO Patient no tiene rutas en el router actual; no se inventaron rutas ni una aplicación separada.
+- LUMII Patient no tiene rutas en el router actual; no se inventaron rutas ni una aplicación separada.
 - Páginas registradas: acceso, landing pública, solicitud de cita, estado de acceso/403, dashboard, agenda, pacientes, profesionales, servicios, tratamientos y detalle, visitas, procedimientos y consentimientos.
 
 ## Trabajo pendiente

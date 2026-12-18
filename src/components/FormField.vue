@@ -16,7 +16,7 @@ export default {
     hint: { type: String, default: "" },
     required: { type: Boolean, default: false },
   },
-  data() { fieldSequence += 1; return { inputId: `dmo-field-${this.name}-${fieldSequence}` }; },
+  data() { fieldSequence += 1; return { inputId: `lumii-field-${this.name}-${fieldSequence}` }; },
   computed: { describedBy() { return this.error ? `${this.inputId}-error` : this.hint ? `${this.inputId}-hint` : undefined; } },
 };
 </script>

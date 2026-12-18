@@ -1,4 +1,4 @@
-# DMO — Requisitos de Seguridad
+# LUMII — Requisitos de Seguridad
 
 ## PRODUCTION_BLOCKER: TEMPORARY_SETTINGS_AUTHORIZATION
 
@@ -7,14 +7,14 @@
 - Gestión de miembros sigue restringida a Owner/Admin; sin auto-cambios de rol, asignación BusinessOwner ni elevación a Admin por Admin.
 - Antes de producción: reemplazar por capacidades granulares; probar todos los roles, membresía revocada, IDOR, autoelevación, validación de campos, persistencia y aislamiento.
 
-**Repositorios:** `Dmo-back` y `Dmo`.  
+**Repositorios:** `Lumii-back` y `Lumii`.  
 **Estado:** requisitos pendientes de implementar; no modificar código durante esta fase de planificación.
 
 ---
 
 ## 1. Alcance
 
-Aplica a toda la superficie de exposición de DMO: API backend, frontend SPA, autenticación, sesiones, tenant isolation, dependencias, logs y administración.
+Aplica a toda la superficie de exposición de LUMII: API backend, frontend SPA, autenticación, sesiones, tenant isolation, dependencias, logs y administración.
 
 Clasificación de severidad utilizada: P0 (crítica), P1 (alta), P2 (media), P3 (baja).
 
@@ -121,46 +121,46 @@ Clasificación de severidad utilizada: P0 (crítica), P1 (alta), P2 (media), P3 
 
 | Req. | Tareas relacionadas |
 |------|---------------------|
-| S-01 | DMO-004, DMO-307 |
-| S-02 | DMO-004 |
-| S-03 | DMO-004 |
-| S-04 | DMO-402 |
-| S-05 | DMO-004 (pendiente) |
-| S-06 | DMO-401 |
-| S-07 | DMO-004 |
-| S-08 | DMO-001, DMO-004b, DMO-405 |
-| S-09 | DMO-005 (policies existentes) |
-| S-10 | DMO-004, DMO-404 |
-| S-11 | DMO-001 (migraciones) |
-| S-12 | DMO-802 |
-| S-13 | DMO-004b |
-| S-14 | DMO-005, DMO-405 |
-| S-15 | DMO-307 |
-| S-16 | DMO-405 |
-| S-17 | DMO-404 |
-| S-18 | DMO-404 |
-| S-19 | DMO-404 |
-| S-20 | DMO-404 |
-| S-21 | DMO-208 |
-| S-22 | DMO-206 |
-| S-23 | DMO-205 |
-| S-24 | DMO-207 |
-| S-25 | DMO-209 |
-| S-26 | DMO-703 |
-| S-27 | DMO-402, DMO-703 |
-| S-28 | DMO-703 |
-| S-29 | DMO-307 |
-| S-30 | DMO-307 |
-| S-31 | DMO-307 |
-| S-32 | DMO-900, DMO-909, DMO-916 |
-| S-33 | DMO-902, DMO-916 |
-| S-34 | DMO-910, DMO-916 |
-| S-35 | DMO-910, DMO-916 |
-| S-36 | DMO-916, DMO-917 |
-| S-37 | DMO-916 |
-| S-38 | DMO-916 |
-| S-39 | DMO-910, DMO-916 |
-| S-40 | DMO-913, DMO-916 |
+| S-01 | LUMII-004, LUMII-307 |
+| S-02 | LUMII-004 |
+| S-03 | LUMII-004 |
+| S-04 | LUMII-402 |
+| S-05 | LUMII-004 (pendiente) |
+| S-06 | LUMII-401 |
+| S-07 | LUMII-004 |
+| S-08 | LUMII-001, LUMII-004b, LUMII-405 |
+| S-09 | LUMII-005 (policies existentes) |
+| S-10 | LUMII-004, LUMII-404 |
+| S-11 | LUMII-001 (migraciones) |
+| S-12 | LUMII-802 |
+| S-13 | LUMII-004b |
+| S-14 | LUMII-005, LUMII-405 |
+| S-15 | LUMII-307 |
+| S-16 | LUMII-405 |
+| S-17 | LUMII-404 |
+| S-18 | LUMII-404 |
+| S-19 | LUMII-404 |
+| S-20 | LUMII-404 |
+| S-21 | LUMII-208 |
+| S-22 | LUMII-206 |
+| S-23 | LUMII-205 |
+| S-24 | LUMII-207 |
+| S-25 | LUMII-209 |
+| S-26 | LUMII-703 |
+| S-27 | LUMII-402, LUMII-703 |
+| S-28 | LUMII-703 |
+| S-29 | LUMII-307 |
+| S-30 | LUMII-307 |
+| S-31 | LUMII-307 |
+| S-32 | LUMII-900, LUMII-909, LUMII-916 |
+| S-33 | LUMII-902, LUMII-916 |
+| S-34 | LUMII-910, LUMII-916 |
+| S-35 | LUMII-910, LUMII-916 |
+| S-36 | LUMII-916, LUMII-917 |
+| S-37 | LUMII-916 |
+| S-38 | LUMII-916 |
+| S-39 | LUMII-910, LUMII-916 |
+| S-40 | LUMII-913, LUMII-916 |
 
 ---
 
