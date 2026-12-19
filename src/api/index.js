@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getActiveBusinessId, removeCreds } from "auth_store/main.js";
+import { getActiveBusinessId, getUser, removeCreds } from "auth_store/main.js";
 import { getErrorMessage } from "api/errors.js";
 
 const backUrl = process.env.VUE_APP_BACK_URL || "http://localhost:8000/api/";
@@ -18,9 +18,12 @@ const defaultMethod = async ({ data, method, endpoint, id }) => {
   try {
     const url = `${backUrl}${endpoint}${getEndUrl(method, data, id)}`;
     const businessId = getActiveBusinessId();
+    const user = getUser();
+    const token = user?.token ? user.token : null;
     const config = {
       headers: {
         ...(businessId ? { "X-Business-ID": businessId } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         Accept: "application/json",
       },
     };

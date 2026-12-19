@@ -57,9 +57,10 @@ export function getUser() {
 }
 
 export function setToken(data) {
+  const token = data?.token || "";
   const newData = {
     ...data,
-    token: "",
+    token,
   };
   localStorage.setItem("user_data", JSON.stringify(newData));
 }
