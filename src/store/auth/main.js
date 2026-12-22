@@ -53,7 +53,19 @@ export function getToken() {
   return Boolean(localStorage.getItem("user_data"));
 }
 export function getUser() {
-  return JSON.parse(localStorage.getItem("user_data"));
+  try {
+    return JSON.parse(localStorage.getItem("user_data"));
+  } catch {
+    return null;
+  }
+}
+
+export function isPlatformSuperadmin() {
+  const data = getUser();
+  if (!data) return false;
+  if (data.is_platform_superadmin === true) return true;
+  const roles = data.user?.roles || [];
+  return roles.some((role) => (typeof role === "string" ? role : role?.name) === "platform_superadmin");
 }
 
 export function setToken(data) {

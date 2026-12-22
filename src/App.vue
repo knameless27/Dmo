@@ -1,20 +1,30 @@
 <template>
-  <MainHeader />
-  <router-view class="__main-content" />
-  <MainFooter />
+  <template v-if="isStandaloneLayout">
+    <router-view />
+  </template>
+  <template v-else>
+    <MainHeader />
+    <router-view class="__main-content" />
+    <MainFooter />
+  </template>
 </template>
 
 <script>
-import MainHeader from "components/MainHeader.vue"
+import MainHeader from "components/MainHeader.vue";
 import MainFooter from "./components/MainFooter.vue";
 
 export default {
-  name: 'App',
+  name: "App",
   components: {
     MainHeader,
-    MainFooter
+    MainFooter,
   },
-}
+  computed: {
+    isStandaloneLayout() {
+      return ["master", "public-standalone"].includes(this.$route.meta?.layout);
+    },
+  },
+};
 </script>
 
 <style>

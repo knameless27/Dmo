@@ -4,6 +4,17 @@ import { getErrorMessage } from "api/errors.js";
 
 const backUrl = process.env.VUE_APP_BACK_URL || "http://localhost:8000/api/";
 
+const hasXsrfCookie = () =>
+  typeof document !== "undefined" && document.cookie.split(";").some((c) => c.trim().startsWith("XSRF-TOKEN="));
+
+const ensureCsrfCookie = async () => {
+  const rootUrl = backUrl.replace(/\/api\/?$/, "");
+  await axios.get(`${rootUrl}/sanctum/csrf-cookie`, {
+    withCredentials: true,
+    withXSRFToken: true,
+  });
+};
+
 const defaultMethod = async ({ data, method, endpoint, id }) => {
 
   function getEndUrl(method, data, id) {
@@ -16,11 +27,19 @@ const defaultMethod = async ({ data, method, endpoint, id }) => {
   }
 
   try {
+    if (["post", "put", "patch", "delete"].includes(method) && !hasXsrfCookie()) {
+      await ensureCsrfCookie();
+    }
+
     const url = `${backUrl}${endpoint}${getEndUrl(method, data, id)}`;
     const businessId = getActiveBusinessId();
     const user = getUser();
     const token = user?.token ? user.token : null;
     const config = {
+      withCredentials: true,
+      withXSRFToken: true,
+      xsrfCookieName: "XSRF-TOKEN",
+      xsrfHeaderName: "X-XSRF-TOKEN",
       headers: {
         ...(businessId ? { "X-Business-ID": businessId } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -31,7 +50,7 @@ const defaultMethod = async ({ data, method, endpoint, id }) => {
     const response = await axios[method](
       url,
       method === "get" ? config : data,
-      { ...config, withCredentials: true }
+      config
     );
     return response.data;
   } catch (error) {

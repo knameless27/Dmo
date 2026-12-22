@@ -16,7 +16,8 @@ import MainCard from "components/MainCard.vue";
 import LumiiButton from "@/components/LumiiButton.vue";
 import FormField from "@/components/FormField.vue";
 import auth from "api/auth/index.js";
-import { setToken } from "auth_store/main.js";
+import { setToken, isPlatformSuperadmin } from "auth_store/main.js";
+import { ensureCsrfCookie } from "api/master/index.js";
 import { initializeBusinessContext } from "api/business/context.js";
 import { Form, Field } from "vee-validate";
 import { getErrorMessage } from "api/errors.js";
@@ -29,12 +30,18 @@ export default {
       this.loading = true;
       this.error = "";
       try {
+        await ensureCsrfCookie();
         const response = await auth.login(values);
         const { data, message } = response;
         if (!data?.token) throw new Error(message || "No fue posible iniciar sesión.");
         setToken(data);
-        const context = await initializeBusinessContext();
         window.dispatchEvent(new Event('lumii:auth-changed'));
+        if (isPlatformSuperadmin()) {
+          const target = data.mfa_required && !data.mfa_enrolled ? '/master/security' : '/master';
+          this.$router.push(target);
+          return;
+        }
+        const context = await initializeBusinessContext();
         this.$router.push(context.activeBusiness ? '/ortho/agenda' : '/onboarding/clinic');
       } catch (error) {
         this.error = getErrorMessage(error, "No fue posible iniciar sesión. Verifica tus datos e inténtalo de nuevo.");

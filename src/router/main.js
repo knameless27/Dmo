@@ -3,7 +3,7 @@ import { createWebHistory, createRouter } from "vue-router";
 import HomePage from "@/views/main_page/HomePage.vue";
 import LoginForm from "@/views/auth/LoginForm.vue";
 import UserAppointment from "@/views/user_appointment/UserAppointment.vue";
-import { getToken } from "@/store/auth/main";
+import { getToken, isPlatformSuperadmin } from "@/store/auth/main";
 import PatientsView from "@/views/ortho/PatientsView.vue";
 import ProfessionalsView from "@/views/ortho/ProfessionalsView.vue";
 import ServicesView from "@/views/ortho/ServicesView.vue";
@@ -17,10 +17,36 @@ import ConsentsView from "@/views/ortho/ConsentsView.vue";
 import DashboardView from "@/views/ortho/DashboardView.vue";
 import ClinicSettingsView from "@/views/ortho/ClinicSettingsView.vue";
 import ClinicOnboardingView from "@/views/ClinicOnboardingView.vue";
+import AcceptInvitationView from "@/views/auth/AcceptInvitationView.vue";
+import MasterLayout from "@/layouts/MasterLayout.vue";
+import MasterDashboardView from "@/views/master/MasterDashboardView.vue";
+import MasterBusinessesView from "@/views/master/MasterBusinessesView.vue";
+import MasterBusinessCreateView from "@/views/master/MasterBusinessCreateView.vue";
+import MasterBusinessDetailView from "@/views/master/MasterBusinessDetailView.vue";
+import MasterUsersView from "@/views/master/MasterUsersView.vue";
+import MasterInvitationsView from "@/views/master/MasterInvitationsView.vue";
+import MasterAuditView from "@/views/master/MasterAuditView.vue";
+import MasterSecurityMfaView from "@/views/master/MasterSecurityMfaView.vue";
 import { initializeBusinessContext } from "api/business/context.js";
 
 const routes = [
   { path: "/", component: HomePage },
+  { path: "/accept-invitation/:token", component: AcceptInvitationView, meta: { layout: "public-standalone" } },
+  {
+    path: "/master",
+    component: MasterLayout,
+    meta: { requiresAuth: true, requiresMaster: true, layout: "master", allowNoBusiness: true },
+    children: [
+      { path: "", component: MasterDashboardView },
+      { path: "businesses", component: MasterBusinessesView },
+      { path: "businesses/new", component: MasterBusinessCreateView },
+      { path: "businesses/:id", component: MasterBusinessDetailView },
+      { path: "users", component: MasterUsersView },
+      { path: "invitations", component: MasterInvitationsView },
+      { path: "audit", component: MasterAuditView },
+      { path: "security", component: MasterSecurityMfaView },
+    ],
+  },
   { path: "/book_appointment", component: UserAppointment, meta: { requiresAuth: true } },
   { path: "/ortho/patients", component: PatientsView, meta: { requiresAuth: true } },
   { path: "/ortho/professionals", component: ProfessionalsView, meta: { requiresAuth: true } },
@@ -48,13 +74,25 @@ router.beforeEach(async (to) => {
   if (to.meta.requiresAuth && !getToken()) {
     return "/login";
   }
+  if (to.meta.requiresMaster) {
+    if (!isPlatformSuperadmin()) {
+      return "/forbidden";
+    }
+    return true;
+  }
   if (to.meta.requiresAuth) {
     try {
       const context = await initializeBusinessContext();
-      if (!context.activeBusiness && !to.meta.allowNoBusiness) return "/onboarding/clinic";
-      if (context.activeBusiness && to.meta.allowNoBusiness) return "/ortho/dashboard";
+      if (!context.activeBusiness && !to.meta.allowNoBusiness) {
+        return isPlatformSuperadmin() ? "/master" : "/onboarding/clinic";
+      }
+      if (context.activeBusiness && to.meta.allowNoBusiness && to.path === "/onboarding/clinic") {
+        return "/ortho/dashboard";
+      }
     } catch (error) {
-      if (!to.meta.allowNoBusiness) return { path: "/login", query: { businessContextUnavailable: "1" } };
+      if (!to.meta.allowNoBusiness) {
+        return isPlatformSuperadmin() ? "/master" : { path: "/login", query: { businessContextUnavailable: "1" } };
+      }
     }
   }
   return true;
