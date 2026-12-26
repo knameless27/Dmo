@@ -89,6 +89,7 @@ import patientApi from "api/patient/index.js";
 import professionalApi from "api/professional/index.js";
 import treatmentApi from "api/treatment/index.js";
 import MainModal from "@/components/MainModal.vue";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 
 const responseList = (response) => {
@@ -160,6 +161,7 @@ export default {
         this.professionals = responseList(professionals);
       } catch (error) {
         this.optionsError = this.errorMessage(error, "No fue posible cargar pacientes y profesionales.");
+        showErrorToast(error, "No fue posible cargar pacientes y profesionales.");
       }
     },
     scheduleLoad() {
@@ -189,6 +191,7 @@ export default {
       } catch (error) {
         this.treatments = [];
         this.error = this.errorMessage(error, "No fue posible cargar los tratamientos.");
+        showErrorToast(error, "No fue posible cargar los tratamientos.");
       } finally {
         this.loading = false;
       }
@@ -221,6 +224,7 @@ export default {
         this.$router.push(`/ortho/treatments/${treatment.id}`);
       } catch (error) {
         this.formError = this.errorMessage(error, "No fue posible crear el tratamiento.");
+        showErrorToast(error, "No fue posible crear el tratamiento.");
       } finally {
         this.saving = false;
       }

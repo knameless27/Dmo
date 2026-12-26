@@ -2,9 +2,8 @@
   <main class="login-page">
     <MainCard class="login-card" title="Iniciar sesión">
       <Form @submit="onSubmitLogin">
-        <Field name="email" rules="required|email" v-slot="{ field, errors }"><FormField label="Correo electrónico" name="email" :required="true" :error="errors[0]"><template #default="{ inputId, describedBy, invalid }"><input v-bind="field" :id="inputId" type="email" autocomplete="username" :aria-describedby="describedBy" :aria-invalid="invalid"></template></FormField></Field>
-        <Field name="password" rules="required" v-slot="{ field, errors }"><FormField label="Contraseña" name="password" :required="true" :error="errors[0]"><template #default="{ inputId, describedBy, invalid }"><input v-bind="field" :id="inputId" type="password" autocomplete="current-password" :aria-describedby="describedBy" :aria-invalid="invalid"></template></FormField></Field>
-        <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+        <Field name="email" rules="required|email" v-slot="{ field, errors }"><FormField label="Correo electrónico" name="email" :required="true" :error="errors[0]"><template #default="{ inputId, describedBy, invalid }"><input v-bind="field" :id="inputId" type="email" autocomplete="username" :aria-describedby="describedBy" :aria-invalid="invalid" class="mb-1"></template></FormField></Field>
+        <Field name="password" rules="required" v-slot="{ field, errors }"><FormField label="Contraseña" name="password" :required="true" :error="errors[0]"><template #default="{ inputId, describedBy, invalid }"><input v-bind="field" :id="inputId" type="password" autocomplete="current-password" :aria-describedby="describedBy" :aria-invalid="invalid" class="mb-1"></template></FormField></Field>
         <LumiiButton class="b-block mb-1" type="submit" :loading="loading">{{ loading ? 'Ingresando…' : 'Ingresar' }}</LumiiButton>
       </Form>
     </MainCard>
@@ -20,7 +19,7 @@ import { setToken, isPlatformSuperadmin } from "auth_store/main.js";
 import { ensureCsrfCookie } from "api/master/index.js";
 import { initializeBusinessContext } from "api/business/context.js";
 import { Form, Field } from "vee-validate";
-import { getErrorMessage } from "api/errors.js";
+import { showErrorToast } from "api/errors.js";
 
 export default {
   components: { MainCard, FormField, LumiiButton, Form, Field },
@@ -44,7 +43,7 @@ export default {
         const context = await initializeBusinessContext();
         this.$router.push(context.activeBusiness ? '/ortho/agenda' : '/onboarding/clinic');
       } catch (error) {
-        this.error = getErrorMessage(error, "No fue posible iniciar sesión. Verifica tus datos e inténtalo de nuevo.");
+        this.error = showErrorToast(error, "No fue posible iniciar sesión. Verifica tus datos e inténtalo de nuevo.");
       } finally {
         this.loading = false;
       }
@@ -54,8 +53,45 @@ export default {
 </script>
 
 <style scoped>
-.login-page { display: flex; justify-content: center; align-items: center; flex: 1; padding: var(--space-6) var(--space-4); }
-.login-card { width: min(100%, 440px); padding: var(--space-6); }
-.form-error { color: var(--color-error); }
-button:disabled { opacity: .7; cursor: wait; }
+
+.login-page {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.login-card {
+  width: min(100%, 420px);
+  padding: 32px;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.login-card :deep(._layout-text) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.form-error {
+  color: var(--color-error);
+}
+
+button:disabled {
+  opacity: .7;
+  cursor: wait;
+}
+
+@media (max-width: 480px) {
+  .login-page {
+    padding: 16px;
+  }
+
+  .login-card {
+    padding: 24px 20px;
+  }
+}
 </style>

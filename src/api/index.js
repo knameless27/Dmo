@@ -1,6 +1,6 @@
 import { $fetch } from "ofetch";
 import { getActiveBusinessId, getUser, removeCreds } from "auth_store/main.js";
-import { getErrorMessage } from "api/errors.js";
+import { getErrorMessage, showErrorToast } from "api/errors.js";
 
 const backUrl = process.env.VUE_APP_BACK_URL || "http://localhost:8000/api/";
 
@@ -79,6 +79,7 @@ const defaultMethod = async ({ data, method, endpoint, id }) => {
       normalizedError.response.data = normalizedError.data;
     }
     normalizedError.userMessage = getErrorMessage(normalizedError);
+    showErrorToast(normalizedError);
 
     if (normalizedError.response?.status === 401) {
       removeCreds();

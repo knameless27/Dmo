@@ -70,6 +70,7 @@
 
 <script>
 import masterApi from "api/master/index.js";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 
 export default {
@@ -105,7 +106,7 @@ export default {
           last_page: paginated.last_page || 1,
         };
       } catch (err) {
-        this.error = err.userMessage || "No fue posible cargar las clínicas.";
+        this.error = showErrorToast(err, "No fue posible cargar las clínicas.");
       } finally {
         this.loading = false;
       }

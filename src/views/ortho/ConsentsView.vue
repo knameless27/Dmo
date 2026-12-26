@@ -15,6 +15,7 @@ import consentTemplatesApi from "api/consent-templates/index.js";
 import consentsApi from "api/consents/index.js";
 import patientApi from "api/patient/index.js";
 import MainModal from "@/components/MainModal.vue";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 
 export default {
@@ -99,7 +100,7 @@ export default {
           };
         });
       } catch (error) {
-        this.error = error.userMessage || error.response?.data?.message || "No fue posible cargar los consentimientos.";
+        this.error = showErrorToast(error, "No fue posible cargar los consentimientos.");
       } finally {
         this.loading = false;
       }
@@ -133,7 +134,7 @@ export default {
         this.editorOpen = false;
         await this.load();
       } catch (error) {
-        this.formError = error.userMessage || error.response?.data?.message || "No fue posible guardar la plantilla.";
+        this.formError = showErrorToast(error, "No fue posible guardar la plantilla.");
       }
     },
     async toggle(template) {
@@ -141,7 +142,7 @@ export default {
         await consentTemplatesApi.changeConsentTemplateStatus(template.id, !template.active);
         await this.load();
       } catch (error) {
-        this.error = error.userMessage || error.response?.data?.message || "No fue posible cambiar el estado.";
+        this.error = showErrorToast(error, "No fue posible cambiar el estado.");
       }
     },
     async setRecordStatus(record, status) {
@@ -149,7 +150,7 @@ export default {
         await consentsApi.revokeConsent(record.id, `Estado cambiado a ${status} desde la interfaz.`);
         await this.load();
       } catch (error) {
-        this.error = error.userMessage || error.response?.data?.message || "No fue posible cambiar el estado del consentimiento.";
+        this.error = showErrorToast(error, "No fue posible cambiar el estado del consentimiento.");
       }
     },
     formatDate(value) {

@@ -74,6 +74,7 @@
 
 <script>
 import masterApi from "api/master/index.js";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 
 export default {
@@ -98,7 +99,7 @@ export default {
         this.recentActivity = data.recent_activity || [];
       } catch (err) {
         if (!["mfa_enrollment_required", "mfa_verification_required"].includes(err.errorCode)) {
-          this.error = err.userMessage || "No fue posible cargar el dashboard maestro.";
+          this.error = showErrorToast(err, "No fue posible cargar el dashboard maestro.");
         }
       } finally {
         this.loading = false;

@@ -7,6 +7,7 @@ import apmntService from "api/appointment/index.js";
 import { ref, computed, onMounted } from "vue";
 import { formatDate } from "mix/MainMixin.js";
 import { storeCalendar } from "store/defaultCalendar/main.js";
+import { showErrorToast } from "api/errors.js";
 
 export default function userCalendar() {
   const store = storeCalendar();
@@ -55,6 +56,7 @@ export default function userCalendar() {
       try {
         existingEvent.setProp(propName, updatedEventData[propName]);
       } catch (error) {
+        showErrorToast(error);
         console.log(error);
       }
     }

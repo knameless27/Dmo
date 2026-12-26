@@ -71,6 +71,7 @@
 
 <script>
 import masterApi from "api/master/index.js";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 
 export default {
@@ -99,7 +100,7 @@ export default {
         this.status = st.data || {};
         this.sessions = ses.data || [];
       } catch (err) {
-        this.error = err.userMessage || "Error cargando seguridad de la cuenta.";
+        this.error = showErrorToast(err, "Error cargando seguridad de la cuenta.");
       } finally {
         this.loading = false;
       }
@@ -110,7 +111,7 @@ export default {
         const res = await masterApi.mfaEnroll();
         this.enrollment = res.data;
       } catch (err) {
-        this.error = err.userMessage || "No se pudo iniciar MFA.";
+        this.error = showErrorToast(err, "No se pudo iniciar MFA.");
       }
     },
     async confirmEnroll() {
@@ -122,7 +123,7 @@ export default {
         this.success = "MFA activado y sesión verificada. Ya puedes acceder a Lumii Master.";
         await this.load();
       } catch (err) {
-        this.error = err.userMessage || "Código inválido.";
+        this.error = showErrorToast(err, "Código inválido.");
       }
     },
     async verifySession() {
@@ -133,7 +134,7 @@ export default {
         this.success = "Sesión verificada con MFA.";
         await this.load();
       } catch (err) {
-        this.error = err.userMessage || "Código MFA inválido.";
+        this.error = showErrorToast(err, "Código MFA inválido.");
       }
     },
     async revoke(s) {
@@ -142,7 +143,7 @@ export default {
         this.sessions = this.sessions.filter((item) => item.id !== s.id);
         this.success = "Sesión revocada.";
       } catch (err) {
-        this.error = err.userMessage || "Error revocando sesión.";
+        this.error = showErrorToast(err, "Error revocando sesión.");
       }
     },
     async revokeOthers() {
@@ -152,7 +153,7 @@ export default {
         try {
           await masterApi.revokeSession(session.id);
         } catch (err) {
-          this.error = err.userMessage || "Error revocando sesiones.";
+          this.error = showErrorToast(err, "Error revocando sesiones.");
         }
       }
       this.sessions = this.sessions.filter((item) => item.is_current);

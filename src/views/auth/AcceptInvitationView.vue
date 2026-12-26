@@ -37,7 +37,7 @@
 <script>
 import masterApi from "api/master/index.js";
 import StateMessage from "@/components/StateMessage.vue";
-import { getErrorMessage } from "api/errors.js";
+import { showErrorToast } from "api/errors.js";
 
 export default {
   name: "AcceptInvitationView",
@@ -59,7 +59,7 @@ export default {
       const res = await masterApi.getPublicInvitation(token);
       this.invitation = res.data;
     } catch (err) {
-      this.error = getErrorMessage(err, "La invitación no es válida, fue revocada o ha expirado.");
+      this.error = showErrorToast(err, "La invitación no es válida, fue revocada o ha expirado.");
     } finally {
       this.loading = false;
     }
@@ -73,7 +73,7 @@ export default {
         this.accepted = true;
         this.success = "Invitación aceptada. Ya puedes iniciar sesión con tu cuenta.";
       } catch (err) {
-        this.error = getErrorMessage(err, "No fue posible aceptar la invitación.");
+        this.error = showErrorToast(err, "No fue posible aceptar la invitación.");
       } finally {
         this.submitting = false;
       }

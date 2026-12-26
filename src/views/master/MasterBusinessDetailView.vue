@@ -235,6 +235,7 @@
 
 <script>
 import masterApi from "api/master/index.js";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 import ReauthModal from "@/components/master/ReauthModal.vue";
 
@@ -289,7 +290,7 @@ export default {
         this.domains = domRes.data || [];
         this.members = memRes.data || [];
       } catch (err) {
-        this.error = err.userMessage || "No fue posible cargar la clínica.";
+        this.error = showErrorToast(err, "No fue posible cargar la clínica.");
       } finally {
         this.loading = false;
       }
@@ -302,7 +303,7 @@ export default {
         this.form = { ...this.business };
         this.success = "Configuración guardada correctamente.";
       } catch (err) {
-        this.error = err.userMessage || "Error guardando la configuración.";
+        this.error = showErrorToast(err, "Error guardando la configuración.");
       } finally {
         this.saving = false;
       }
@@ -316,7 +317,7 @@ export default {
           this.reauthOpen = true;
           return;
         }
-        this.error = err.userMessage || "Operación fallida.";
+        this.error = showErrorToast(err, "Operación fallida.");
       }
     },
     async onReauthConfirmed() {
@@ -349,20 +350,20 @@ export default {
         const res = await masterApi.listDomains(this.id());
         this.domains = res.data || [];
         this.success = "Dominio agregado.";
-      } catch (err) { this.error = err.userMessage || "No se pudo agregar el dominio."; }
+      } catch (err) { this.error = showErrorToast(err, "No se pudo agregar el dominio."); }
     },
     async toggleVerifyDomain(d) {
       try {
         await masterApi.updateDomain(this.id(), d.id, { is_verified: !d.is_verified });
         const res = await masterApi.listDomains(this.id());
         this.domains = res.data || [];
-      } catch (err) { this.error = err.userMessage || "Error actualizando dominio."; }
+      } catch (err) { this.error = showErrorToast(err, "Error actualizando dominio."); }
     },
     async removeDomain(d) {
       try {
         await masterApi.deleteDomain(this.id(), d.id);
         this.domains = this.domains.filter((item) => item.id !== d.id);
-      } catch (err) { this.error = err.userMessage || "Error eliminando dominio."; }
+      } catch (err) { this.error = showErrorToast(err, "Error eliminando dominio."); }
     },
     async createMember() {
       this.savingMember = true; this.error = ""; this.success = "";
@@ -376,7 +377,7 @@ export default {
         this.members = res.data || [];
         this.success = "Usuario creado y asignado a la clínica.";
       } catch (err) {
-        this.error = err.userMessage || "No se pudo crear el usuario.";
+        this.error = showErrorToast(err, "No se pudo crear el usuario.");
       } finally {
         this.savingMember = false;
       }
@@ -391,7 +392,7 @@ export default {
         this.members = res.data || [];
         this.success = "Usuario asignado.";
       } catch (err) {
-        this.error = err.userMessage || "No se pudo asignar el usuario.";
+        this.error = showErrorToast(err, "No se pudo asignar el usuario.");
       } finally {
         this.savingMember = false;
       }
@@ -438,7 +439,7 @@ export default {
         this.editingMember = null;
         this.success = "Usuario y membresía actualizados.";
       } catch (err) {
-        this.modalError = err.userMessage || "No se pudieron guardar los cambios.";
+        this.modalError = showErrorToast(err, "No se pudieron guardar los cambios.");
       } finally {
         this.savingMember = false;
       }
@@ -449,21 +450,21 @@ export default {
         await masterApi.updateMembership(this.id(), member.id, { role: member.role, status: nextStatus });
         member.status = nextStatus;
         this.success = `Membresía marcada como ${nextStatus}.`;
-      } catch (err) { this.error = err.userMessage || "Error cambiando el estado de la membresía."; }
+      } catch (err) { this.error = showErrorToast(err, "Error cambiando el estado de la membresía."); }
     },
     async updateMemberRole(member, role) {
       try {
         await masterApi.updateMembership(this.id(), member.id, { role });
         member.role = role;
         this.success = "Rol actualizado.";
-      } catch (err) { this.error = err.userMessage || "Error cambiando el rol."; }
+      } catch (err) { this.error = showErrorToast(err, "Error cambiando el rol."); }
     },
     async revokeMember(member) {
       try {
         await masterApi.revokeMembership(this.id(), member.id);
         this.members = this.members.filter((m) => m.id !== member.id);
         this.success = "Membresía revocada.";
-      } catch (err) { this.error = err.userMessage || "Error revocando membresía."; }
+      } catch (err) { this.error = showErrorToast(err, "Error revocando membresía."); }
     },
     statusClass(status) { return status === "active" ? "ok" : status === "provision_failed" ? "fail" : "warn"; },
     formatDate(v) { return v ? new Date(v).toLocaleString() : "—"; },

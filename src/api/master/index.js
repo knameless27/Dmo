@@ -1,6 +1,6 @@
 import { $fetch } from "ofetch";
 import { getUser, removeCreds } from "auth_store/main.js";
-import { getErrorMessage } from "api/errors.js";
+import { getErrorMessage, showErrorToast } from "api/errors.js";
 
 const backUrl = process.env.VUE_APP_BACK_URL || "http://localhost:8000/api/";
 
@@ -64,6 +64,7 @@ const masterRequest = async (method, path, body = undefined, params = undefined)
     }
     normalizedError.userMessage = getErrorMessage(normalizedError);
     normalizedError.errorCode = normalizedError.response?.data?.code || null;
+    showErrorToast(normalizedError);
 
     if (normalizedError.response?.status === 401 && normalizedError.response?.config?.url !== "auth/reauthenticate") {
       removeCreds();

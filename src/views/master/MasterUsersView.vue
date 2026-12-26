@@ -172,6 +172,7 @@
 
 <script>
 import masterApi from "api/master/index.js";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 import ReauthModal from "@/components/master/ReauthModal.vue";
 
@@ -206,7 +207,8 @@ export default {
       try {
         const res = await masterApi.listBusinesses({ per_page: 100 });
         this.businesses = res.data?.data || [];
-      } catch {
+      } catch (err) {
+        showErrorToast(err);
         this.businesses = [];
       }
     },
@@ -216,7 +218,7 @@ export default {
         const res = await masterApi.listUsers({ page, search: this.search || undefined, status: this.statusFilter || undefined });
         this.users = res.data?.data || [];
       } catch (err) {
-        this.error = err.userMessage || "No fue posible cargar usuarios.";
+        this.error = showErrorToast(err, "No fue posible cargar usuarios.");
       } finally {
         this.loading = false;
       }
@@ -238,7 +240,7 @@ export default {
         this.success = "Usuario global creado.";
         await this.load(1);
       } catch (err) {
-        this.error = err.userMessage || "Error creando usuario.";
+        this.error = showErrorToast(err, "Error creando usuario.");
       }
     },
     openEdit(user) {
@@ -269,7 +271,7 @@ export default {
         this.editForm.password = "";
         this.success = "Usuario actualizado.";
       } catch (err) {
-        this.modalError = err.userMessage || "Error actualizando el usuario.";
+        this.modalError = showErrorToast(err, "Error actualizando el usuario.");
       } finally {
         this.savingEdit = false;
       }
@@ -294,7 +296,7 @@ export default {
         this.newMembership = { business_id: "", role: "professional" };
         await this.refreshEditingUser();
       } catch (err) {
-        this.modalError = err.userMessage || "No se pudo asignar la clínica.";
+        this.modalError = showErrorToast(err, "No se pudo asignar la clínica.");
       }
     },
     async changeUserMembershipRole(m, role) {
@@ -303,7 +305,7 @@ export default {
         await masterApi.updateMembership(m.business_id, this.editingUser.id, { role, status: m.status });
         m.role = role;
       } catch (err) {
-        this.modalError = err.userMessage || "Error actualizando el rol.";
+        this.modalError = showErrorToast(err, "Error actualizando el rol.");
       }
     },
     async changeUserMembershipStatus(m, status) {
@@ -312,7 +314,7 @@ export default {
         await masterApi.updateMembership(m.business_id, this.editingUser.id, { role: m.role, status });
         m.status = status;
       } catch (err) {
-        this.modalError = err.userMessage || "Error actualizando el estado.";
+        this.modalError = showErrorToast(err, "Error actualizando el estado.");
       }
     },
     async revokeUserMembership(m) {
@@ -321,7 +323,7 @@ export default {
         await masterApi.revokeMembership(m.business_id, this.editingUser.id);
         await this.refreshEditingUser();
       } catch (err) {
-        this.modalError = err.userMessage || "Error revocando la membresía.";
+        this.modalError = showErrorToast(err, "Error revocando la membresía.");
       }
     },
     async executeWithReauth(fn) {
@@ -333,7 +335,7 @@ export default {
           this.reauthOpen = true;
           return;
         }
-        this.error = err.userMessage || "Operación fallida.";
+        this.error = showErrorToast(err, "Operación fallida.");
       }
     },
     async onReauthConfirmed() {

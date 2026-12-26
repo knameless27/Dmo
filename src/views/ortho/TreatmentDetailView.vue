@@ -201,6 +201,7 @@ import professionalApi from "api/professional/index.js";
 import serviceApi from "api/service/index.js";
 import treatmentApi from "api/treatment/index.js";
 import MainModal from "@/components/MainModal.vue";
+import { showErrorToast } from "api/errors.js";
 
 const TIME_ZONE = "America/Bogota";
 const responseItem = (response) => response?.data?.data || response?.data || {};
@@ -290,6 +291,7 @@ export default {
         this.treatment = responseItem(await treatmentApi.getTreatment(this.$route.params.id));
       } catch (error) {
         this.pageError = this.errorMessage(error, "No fue posible cargar el tratamiento.");
+        showErrorToast(error, "No fue posible cargar el tratamiento.");
       } finally {
         this.loading = false;
       }
@@ -304,6 +306,7 @@ export default {
         this.services = responseList(services);
       } catch (error) {
         this.controlError = this.errorMessage(error, "No fue posible cargar profesionales y servicios.");
+        showErrorToast(error, "No fue posible cargar profesionales y servicios.");
       }
     },
     openEdit() {
@@ -333,6 +336,7 @@ export default {
         await this.refresh();
       } catch (error) {
         this.formError = this.errorMessage(error, "No fue posible actualizar el tratamiento.");
+        showErrorToast(error, "No fue posible actualizar el tratamiento.");
       } finally {
         this.saving = false;
       }
@@ -363,6 +367,7 @@ export default {
         await this.refresh();
       } catch (error) {
         this.formError = this.errorMessage(error, "No fue posible cambiar el estado.");
+        showErrorToast(error, "No fue posible cambiar el estado.");
       } finally {
         this.saving = false;
       }
@@ -382,6 +387,7 @@ export default {
         await this.refresh();
       } catch (error) {
         this.formError = this.errorMessage(error, "No fue posible ajustar el costo.");
+        showErrorToast(error, "No fue posible ajustar el costo.");
       } finally {
         this.saving = false;
       }
@@ -413,6 +419,7 @@ export default {
       } catch (error) {
         this.appointmentOptions = [];
         this.appointmentOptionsError = this.errorMessage(error, "No fue posible cargar las citas compatibles.");
+        showErrorToast(error, "No fue posible cargar las citas compatibles.");
       }
     },
     toggleReservation() {
@@ -467,6 +474,7 @@ export default {
         await this.refresh();
       } catch (error) {
         this.formError = this.errorMessage(error, "No fue posible guardar el control.");
+        showErrorToast(error, "No fue posible guardar el control.");
       } finally {
         this.saving = false;
       }
@@ -501,6 +509,7 @@ export default {
         await this.refresh();
       } catch (error) {
         this.formError = this.errorMessage(error, "No fue posible actualizar el control.");
+        showErrorToast(error, "No fue posible actualizar el control.");
       } finally {
         this.saving = false;
       }

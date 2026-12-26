@@ -23,6 +23,8 @@
 
 <script>
 import masterApi from "api/master/index.js";
+// eslint-disable-next-line no-unused-vars -- se usa en el catch de submit
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 
 export default {
@@ -52,7 +54,7 @@ export default {
         this.password = "";
         this.$emit("confirmed");
       } catch (err) {
-        this.error = err.userMessage || "Contraseña incorrecta.";
+        this.error = showErrorToast(err, "Contraseña incorrecta.");
       } finally {
         this.loading = false;
       }

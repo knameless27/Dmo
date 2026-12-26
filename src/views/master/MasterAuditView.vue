@@ -56,6 +56,7 @@
 
 <script>
 import masterApi from "api/master/index.js";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 
 export default {
@@ -88,7 +89,7 @@ export default {
         this.events = paginated.data || [];
         this.pagination = { current_page: paginated.current_page || 1, last_page: paginated.last_page || 1 };
       } catch (err) {
-        this.error = err.userMessage || "No fue posible cargar la auditoría.";
+        this.error = showErrorToast(err, "No fue posible cargar la auditoría.");
       } finally {
         this.loading = false;
       }

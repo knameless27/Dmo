@@ -97,6 +97,7 @@
 
 <script>
 import masterApi from "api/master/index.js";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 
 export default {
@@ -147,7 +148,7 @@ export default {
         const created = res.data || {};
         this.$router.push(`/master/businesses/${created.id}`);
       } catch (err) {
-        this.error = err.userMessage || "No fue posible crear y provisionar la clínica.";
+        this.error = showErrorToast(err, "No fue posible crear y provisionar la clínica.");
       } finally {
         this.saving = false;
       }

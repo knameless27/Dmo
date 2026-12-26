@@ -128,6 +128,7 @@
 <script>
 import patientApi from "api/patient/index.js";
 import MainModal from "@/components/MainModal.vue";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 import LumiiBadge from "@/components/LumiiBadge.vue";
 
@@ -185,7 +186,7 @@ export default {
           });
           this.patients = response.data?.data || [];
         } catch (error) {
-          this.error = error.userMessage || error.response?.data?.message || "No fue posible cargar los pacientes.";
+          this.error = showErrorToast(error, "No fue posible cargar los pacientes.");
         } finally {
           this.loading = false;
         }
@@ -232,6 +233,7 @@ export default {
         this.formError = errors
           ? Object.values(errors).flat().join(" ")
           : error.userMessage || error.response?.data?.message || "No fue posible guardar el paciente.";
+        showErrorToast(error, "No fue posible guardar el paciente.");
       } finally {
         this.saving = false;
       }
@@ -245,7 +247,7 @@ export default {
       } catch (error) {
         this.detail = {};
         this.detailOpen = false;
-        this.error = error.userMessage || error.response?.data?.message || "No fue posible cargar el detalle.";
+        this.error = showErrorToast(error, "No fue posible cargar el detalle.");
       }
     },
     treatmentStatusLabel(status) {
@@ -269,7 +271,7 @@ export default {
         this.statusOpen = false;
         await this.loadPatients();
       } catch (error) {
-        this.error = error.userMessage || error.response?.data?.message || "No fue posible cambiar el estado.";
+        this.error = showErrorToast(error, "No fue posible cambiar el estado.");
         this.statusOpen = false;
       }
     },

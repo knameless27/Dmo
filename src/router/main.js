@@ -4,6 +4,7 @@ import HomePage from "@/views/main_page/HomePage.vue";
 import LoginForm from "@/views/auth/LoginForm.vue";
 import UserAppointment from "@/views/user_appointment/UserAppointment.vue";
 import { getToken, isPlatformSuperadmin } from "@/store/auth/main";
+import { showErrorToast } from "api/errors.js";
 import PatientsView from "@/views/ortho/PatientsView.vue";
 import ProfessionalsView from "@/views/ortho/ProfessionalsView.vue";
 import ServicesView from "@/views/ortho/ServicesView.vue";
@@ -90,6 +91,7 @@ router.beforeEach(async (to) => {
         return "/ortho/dashboard";
       }
     } catch (error) {
+      showErrorToast(error);
       if (!to.meta.allowNoBusiness) {
         return isPlatformSuperadmin() ? "/master" : { path: "/login", query: { businessContextUnavailable: "1" } };
       }

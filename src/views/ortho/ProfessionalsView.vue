@@ -123,6 +123,7 @@
 import professionalApi from "api/professional/index.js";
 import serviceApi from "api/service/index.js";
 import MainModal from "@/components/MainModal.vue";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 
 const emptyForm = () => ({
@@ -189,6 +190,7 @@ export default {
       } catch (error) {
         this.services = [];
         this.optionsError = error.userMessage || error.response?.data?.message || "No fue posible cargar el catálogo de servicios.";
+        showErrorToast(error, "No fue posible cargar el catálogo de servicios.");
       }
     },
     scheduleLoad() {
@@ -207,6 +209,7 @@ export default {
         this.professionals = response.data?.data || [];
       } catch (error) {
         this.error = error.userMessage || error.response?.data?.message || "No fue posible cargar los profesionales.";
+        showErrorToast(error, "No fue posible cargar los profesionales.");
       } finally {
         this.loading = false;
       }
@@ -280,6 +283,7 @@ export default {
         this.formError = errors
           ? Object.values(errors).flat().join(" ")
           : error.userMessage || error.response?.data?.message || "No fue posible guardar el profesional.";
+        showErrorToast(error, "No fue posible guardar el profesional.");
       } finally {
         this.saving = false;
       }
@@ -293,7 +297,7 @@ export default {
         const response = await professionalApi.getProfessional(professional.id);
         this.detail = response.data;
       } catch (error) {
-        this.detailError = error.userMessage || error.response?.data?.message || "No fue posible cargar el detalle.";
+        this.detailError = showErrorToast(error, "No fue posible cargar el detalle.");
       } finally {
         this.detailLoading = false;
       }
@@ -311,7 +315,7 @@ export default {
         this.feedback = "Estado del profesional actualizado.";
         await this.loadProfessionals();
       } catch (error) {
-        this.error = error.userMessage || error.response?.data?.message || "No fue posible cambiar el estado.";
+        this.error = showErrorToast(error, "No fue posible cambiar el estado.");
         this.statusOpen = false;
       } finally {
         this.saving = false;

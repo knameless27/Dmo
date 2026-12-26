@@ -69,6 +69,7 @@ import LumiiIcon from "@/components/LumiiIcon.vue";
 import masterApi from "api/master/index.js";
 import { getThemePreference, setThemePreference } from "@/@core/theme";
 import { getUser, removeCreds } from "auth_store/main.js";
+import { showErrorToast } from "api/errors.js";
 
 export default {
   name: "MasterLayout",
@@ -107,7 +108,8 @@ export default {
     async logout() {
       try {
         await masterApi.logout(false);
-      } catch {
+      } catch (error) {
+        showErrorToast(error);
         // Ignore network errors while clearing local session
       }
       removeCreds();

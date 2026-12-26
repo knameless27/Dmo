@@ -58,6 +58,7 @@
 <script>
 import { clinicalRepository as repo } from "api/clinical/repository.js";
 import MainModal from "@/components/MainModal.vue";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 import SignaturePad from "@/components/SignaturePad.vue";
 
@@ -78,7 +79,7 @@ export default {
     async load() {
       this.loading = true; this.error = "";
       try { [this.patients, this.professionals, this.procedures, this.templates, this.encounters, this.signedConsents] = await Promise.all(["patients", "professionals", "procedures", "templates", "encounters", "signedConsents"].map((key) => repo.list(key))); }
-      catch (error) { this.error = "No fue posible cargar las visitas de demostración."; }
+      catch (error) { this.error = showErrorToast(error, "No fue posible cargar las visitas de demostración."); }
       finally { this.loading = false; }
     },
     patientName(id) { return this.patients.find((item) => item.id === id)?.name || "Paciente"; },

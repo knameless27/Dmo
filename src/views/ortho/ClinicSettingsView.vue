@@ -30,6 +30,7 @@
 
 <script>
 import businessApi from "api/business/index.js";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 
 const timezones = ["America/Bogota", "America/Lima", "America/Mexico_City", "America/Santiago", "America/Argentina/Buenos_Aires", "America/New_York", "UTC"];
@@ -53,15 +54,15 @@ export default {
         this.members = memberResponse.data?.data || memberResponse.data || [];
       }
       try { const permissionsResponse = await businessApi.capabilities(this.businessId); this.capabilities = permissionsResponse.data?.data || permissionsResponse.data || {}; this.roles = Object.keys(this.capabilities); }
-      catch (error) { this.permissionError = error.userMessage || 'No fue posible consultar las capacidades del backend.'; }
-    } catch (error) { this.error = error.userMessage || error.message || "No fue posible cargar la información."; }
+      catch (error) { this.permissionError = showErrorToast(error, 'No fue posible consultar las capacidades del backend.'); }
+    } catch (error) { this.error = showErrorToast(error, "No fue posible cargar la información."); }
     finally { this.loading = false; }
   },
   methods: {
     roleLabel(role){return ({business_owner:'Propietario',business_admin:'Administrador',professional:'Profesional',receptionist:'Recepción'})[role]||role;},
-    async changeMember(member,event){try{await businessApi.updateMember(this.businessId,member.id,{role:event.target.value,status:member.status});member.role=event.target.value;}catch(error){this.memberError=error.userMessage||'No se pudo actualizar el rol.';event.target.value=member.role;}},
-    async toggleMember(member){try{const status=member.status==='active'?'inactive':'active';await businessApi.updateMember(this.businessId,member.id,{role:member.role,status});member.status=status;}catch(error){this.memberError=error.userMessage||'No se pudo cambiar el estado de la membresía.';}},
-    async addExistingMember(){try{this.memberError='';await businessApi.addMember(this.businessId,{email:this.newMemberEmail,role:this.newMemberRole});const response=await businessApi.members(this.businessId);this.members=response.data?.data||response.data||[];this.newMemberEmail='';}catch(error){this.memberError=error.userMessage||'No se pudo asociar la cuenta. Verifica que el correo ya tenga una cuenta.';}},
+    async changeMember(member,event){try{await businessApi.updateMember(this.businessId,member.id,{role:event.target.value,status:member.status});member.role=event.target.value;}catch(error){this.memberError=showErrorToast(error,'No se pudo actualizar el rol.');event.target.value=member.role;}},
+    async toggleMember(member){try{const status=member.status==='active'?'inactive':'active';await businessApi.updateMember(this.businessId,member.id,{role:member.role,status});member.status=status;}catch(error){this.memberError=showErrorToast(error,'No se pudo cambiar el estado de la membresía.');}},
+    async addExistingMember(){try{this.memberError='';await businessApi.addMember(this.businessId,{email:this.newMemberEmail,role:this.newMemberRole});const response=await businessApi.members(this.businessId);this.members=response.data?.data||response.data||[];this.newMemberEmail='';}catch(error){this.memberError=showErrorToast(error,'No se pudo asociar la cuenta. Verifica que el correo ya tenga una cuenta.');}},
     async save() {
       this.error = ""; this.success = ""; this.saving = true;
       try {
@@ -70,7 +71,7 @@ export default {
         this.form = { ...this.form, ...business };
         this.success = "Información de la clínica guardada.";
         window.dispatchEvent(new Event("lumii:business-updated"));
-      } catch (error) { this.error = error.userMessage || "No fue posible guardar los cambios."; }
+      } catch (error) { this.error = showErrorToast(error, "No fue posible guardar los cambios."); }
       finally { this.saving = false; }
     },
   },

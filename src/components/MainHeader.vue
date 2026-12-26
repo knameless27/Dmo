@@ -37,6 +37,7 @@ import masterApi from "api/master/index.js";
 import LumiiIcon from "@/components/LumiiIcon.vue";
 import { getThemePreference, setThemePreference } from "@/@core/theme";
 import { getToken, getUser, getActiveBusinessId, setActiveBusinessId, removeCreds } from "auth_store/main.js";
+import { showErrorToast } from "api/errors.js";
 
 export default {
   components: { LumiiIcon },
@@ -77,6 +78,7 @@ export default {
           setActiveBusinessId(this.activeBusinessId);
         }
       } catch (error) {
+        showErrorToast(error);
         this.businesses = [];
       }
     },
@@ -85,6 +87,7 @@ export default {
       try {
         await businessApi.switchBusiness(nextBusinessId);
       } catch (error) {
+        showErrorToast(error);
         // Keep the previous clinic if the backend rejects the switch.
         event.target.value = this.activeBusinessId;
         return;

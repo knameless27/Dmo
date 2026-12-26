@@ -1,3 +1,5 @@
+import { showErrorToast } from "api/errors.js";
+
 const STORAGE_PREFIX = "lumii:clinical-demo:v1";
 const procedures = [
   { id: "demo-proc-1", name: "Valoración odontológica", category: "odontología", description: "Evaluación clínica general.", duration: 30, active: true, fields: ["Hallazgos", "Plan"] },
@@ -40,6 +42,7 @@ function read() {
     const saved = localStorage.getItem(key);
     if (saved) return JSON.parse(saved);
   } catch (error) {
+    showErrorToast(error);
     console.warn("No se pudo leer el espacio clínico de demostración.", error);
   }
   const data = initialData();

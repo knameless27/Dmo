@@ -1,5 +1,7 @@
 import { createApp } from "vue";
 import PrimeVue from "primevue/config";
+import Aura from '@primeuix/themes/aura';
+import { definePreset } from "@primeuix/themes";
 import ToastService from "primevue/toastservice";
 import App from "./App.vue";
 import { router } from "@/router/main";
@@ -10,9 +12,30 @@ import { applyTheme, installSystemThemeListener } from "@/@core/theme";
 applyTheme();
 installSystemThemeListener();
 document.documentElement.dataset.sidebar = localStorage.getItem("lumii_sidebar_collapsed") === "true" ? "collapsed" : "expanded";
+const LumiiPreset = definePreset(Aura, {
+    semantic: {
+        primary: {
+            50: "#E8F1F0", 100: "#CFE3E0", 200: "#A9CEC8", 300: "#70BDB1",
+            400: "#5AAFA4", 500: "#399A91", 600: "#2C8B85", 700: "#287D79",
+            800: "#205660", 900: "#173D46", 950: "#0F2A2F",
+        },
+    },
+});
+
 const app = createApp(App);
 app.use(pinia);
-app.use(PrimeVue);
+app.use(PrimeVue, {
+    theme: {
+        preset: LumiiPreset,
+        options: {
+            prefix: 'p',
+            darkModeSelector: '[data-theme="dark"]',
+            cssLayer: false,
+            cssVariables: true
+        }
+    },
+    license: process.env.VUE_APP_PRIME_UI_LICENSE || 'XD'
+});
 app.use(ToastService);
 app.use(router);
 app.mount("#app");

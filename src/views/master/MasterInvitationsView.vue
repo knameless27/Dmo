@@ -66,6 +66,7 @@
 
 <script>
 import masterApi from "api/master/index.js";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 
 export default {
@@ -91,7 +92,8 @@ export default {
       try {
         const res = await masterApi.listBusinesses({ per_page: 100 });
         this.businesses = res.data?.data || [];
-      } catch {
+      } catch (err) {
+        showErrorToast(err);
         this.businesses = [];
       }
     },
@@ -101,7 +103,7 @@ export default {
         const res = await masterApi.listInvitations({ status: this.statusFilter || undefined });
         this.items = res.data?.data || [];
       } catch (err) {
-        this.error = err.userMessage || "No fue posible cargar las invitaciones.";
+        this.error = showErrorToast(err, "No fue posible cargar las invitaciones.");
       } finally {
         this.loading = false;
       }
@@ -115,7 +117,7 @@ export default {
         this.success = "Invitación creada y enviada por correo.";
         await this.load();
       } catch (err) {
-        this.error = err.userMessage || "No se pudo emitir la invitación.";
+        this.error = showErrorToast(err, "No se pudo emitir la invitación.");
       }
     },
     async revoke(inv) {
@@ -124,7 +126,7 @@ export default {
         inv.status = "revoked";
         this.success = "Invitación revocada.";
       } catch (err) {
-        this.error = err.userMessage || "Error revocando la invitación.";
+        this.error = showErrorToast(err, "Error revocando la invitación.");
       }
     },
     formatDate(v) { return v ? new Date(v).toLocaleDateString() : "—"; },

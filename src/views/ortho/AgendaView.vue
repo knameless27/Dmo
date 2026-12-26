@@ -223,6 +223,7 @@ import patientApi from "api/patient/index.js";
 import professionalApi from "api/professional/index.js";
 import serviceApi from "api/service/index.js";
 import MainModal from "@/components/MainModal.vue";
+import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 
 const TIME_ZONE = "America/Bogota";
@@ -341,6 +342,7 @@ export default {
         this.services = responseList(serviceResponse);
       } catch (error) {
         this.optionsError = error.userMessage || error.response?.data?.message || "No fue posible cargar profesionales y servicios.";
+        showErrorToast(error, "No fue posible cargar profesionales y servicios.");
       }
     },
     queryFilters() {
@@ -369,6 +371,7 @@ export default {
         })));
       } catch (error) {
         this.calendarError = error.userMessage || error.response?.data?.message || "No fue posible cargar las citas del calendario.";
+        showErrorToast(error, "No fue posible cargar las citas del calendario.");
         failureCallback(error);
       }
     },
@@ -385,6 +388,7 @@ export default {
         this.dailyAppointments = responseList(response);
       } catch (error) {
         this.dailyError = error.userMessage || error.response?.data?.message || "No fue posible cargar las citas de este día.";
+        showErrorToast(error, "No fue posible cargar las citas de este día.");
       } finally {
         this.dailyLoading = false;
       }
@@ -413,6 +417,7 @@ export default {
       } catch (error) {
         info.revert();
         this.showFeedback(this.errorMessage(error, "No fue posible reprogramar la cita."), true);
+        showErrorToast(error, "No fue posible reprogramar la cita.");
       }
     },
     openCreate(date = this.selectedDate) {
@@ -490,6 +495,7 @@ export default {
       } catch (error) {
         if (requestSequence === this.patientSearchSequence) {
           this.patientSearchError = error.userMessage || error.response?.data?.message || "No fue posible buscar pacientes.";
+          showErrorToast(error, "No fue posible buscar pacientes.");
         }
       } finally {
         if (requestSequence === this.patientSearchSequence) this.patientSearchLoading = false;
@@ -525,6 +531,7 @@ export default {
       } catch (error) {
         if (requestSequence === this.slotsRequestSequence) {
           this.slotsError = error.userMessage || error.response?.data?.message || "No fue posible consultar los horarios disponibles.";
+          showErrorToast(error, "No fue posible consultar los horarios disponibles.");
         }
       } finally {
         if (requestSequence === this.slotsRequestSequence) this.slotsLoading = false;
@@ -581,6 +588,7 @@ export default {
         await this.reloadAppointments();
       } catch (error) {
         this.formError = this.errorMessage(error, "No fue posible guardar la cita. Verifica que el horario esté disponible.");
+        showErrorToast(error, "No fue posible guardar la cita. Verifica que el horario esté disponible.");
       } finally {
         this.saving = false;
       }
@@ -595,6 +603,7 @@ export default {
         this.detail = responseItem(response);
       } catch (error) {
         this.detailError = this.errorMessage(error, "No fue posible cargar el detalle de la cita.");
+        showErrorToast(error, "No fue posible cargar el detalle de la cita.");
       } finally {
         this.detailLoading = false;
       }
@@ -608,6 +617,7 @@ export default {
         await this.reloadAppointments();
       } catch (error) {
         this.showFeedback(this.errorMessage(error, "No fue posible actualizar el estado."), true);
+        showErrorToast(error, "No fue posible actualizar el estado.");
       } finally {
         this.saving = false;
       }
@@ -628,6 +638,7 @@ export default {
         await this.reloadAppointments();
       } catch (error) {
         this.cancelError = this.errorMessage(error, "No fue posible cancelar la cita.");
+        showErrorToast(error, "No fue posible cancelar la cita.");
       } finally {
         this.saving = false;
       }

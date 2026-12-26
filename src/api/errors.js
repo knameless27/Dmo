@@ -1,3 +1,5 @@
+import ToastEventBus from "primevue/toasteventbus";
+
 const statusMessages = {
   400: "Revisa la información enviada e inténtalo de nuevo.",
   401: "Tu sesión terminó. Inicia sesión para continuar.",
@@ -22,3 +24,17 @@ export function getErrorMessage(error, fallback = "Ocurrió un error. Inténtalo
 export function getFieldErrors(error) {
   return error?.response?.data?.errors || {};
 }
+
+export function showErrorToast(error, options = {}) {
+  const fallback = typeof options === "string" ? options : options.fallback;
+  const message = getErrorMessage(error, fallback);
+  ToastEventBus.emit("add", {
+    severity: "error",
+    summary: typeof options === "string" ? "Error" : options.summary || "Error",
+    detail: message,
+    life: typeof options === "string" ? 5000 : options.life ?? 5000,
+  });
+  return message;
+}
+
+export const toastError = showErrorToast;
