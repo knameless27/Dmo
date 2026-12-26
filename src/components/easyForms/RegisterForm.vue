@@ -76,7 +76,7 @@ export default {
             this.auth("register", values)
         },
         auth(method, form) {
-            if (method == 'register' && form.password != form.verify_password) return this.$toast.open({ message: "The password doesn't match", type: "info" });
+            if (method == 'register' && form.password != form.verify_password) return this.$toast.add({ severity: "info", detail: "The password doesn't match", life: 3000 });
             this.loading = !this.loading
             const newForm = { ...form }
             newForm.telephone = validatePhone(newForm.telephone)
@@ -86,8 +86,8 @@ export default {
             auth[method](newForm).then((response) => {
                 const { message, data, status } = response
                 this.loading = !this.loading
-                if (!data || !data.token) return this.$toast.open({ message: "unexpected error", type: "error" })
-                this.$toast.open({ message, type: status === "success" ? "success" : "error" });
+                if (!data || !data.token) return this.$toast.add({ severity: "error", detail: "unexpected error", life: 5000 })
+                this.$toast.add({ severity: status === "success" ? "success" : "error", detail: message, life: status === "success" ? 3000 : 5000 });
                 setToken(data)
                 auth.getBusinesses().then((businessesResponse) => {
                     const businesses = businessesResponse.data?.data || businessesResponse.data || []
@@ -97,7 +97,7 @@ export default {
                 this.$emit("successRegister", data.user)
             }).catch(() => {
                 this.loading = !this.loading
-                this.$toast.open({ message: "unexpected error", type: "error" });
+                this.$toast.add({ severity: "error", detail: "unexpected error", life: 5000 });
             })
         }
     }

@@ -1,4 +1,5 @@
 <template>
+  <Toast />
   <template v-if="isStandaloneLayout">
     <router-view />
   </template>
@@ -10,12 +11,14 @@
 </template>
 
 <script>
+import Toast from "primevue/toast";
 import MainHeader from "components/MainHeader.vue";
 import MainFooter from "./components/MainFooter.vue";
 
 export default {
   name: "App",
   components: {
+    Toast,
     MainHeader,
     MainFooter,
   },

@@ -88,7 +88,7 @@ export default {
             return time24
         },
         editAppointment() {
-            if (!this.timexd) return this.$toast.open({ message: "Time is required!", type: "info" });
+            if (!this.timexd) return this.$toast.add({ severity: "info", detail: "Time is required!", life: 3000 });
             const data = {
                 user_id: this.dayData.appointment.user_id,
                 appointment_id: this.dayData.id,
@@ -99,7 +99,7 @@ export default {
             }
             this.loading = !this.loading
             apmntService[this.editing ? 'editAppointments' : 'createAppointment'](data, this.dayData.id).then(({ message, status }) => {
-                this.$toast.open({ message, type: status });
+                this.$toast.add({ severity: status === "success" ? "success" : status === "info" ? "info" : "error", detail: message, life: 4000 });
                 this.$refs.cal.refetchEvents()
                 this.loading = !this.loading
             }).catch(e => {

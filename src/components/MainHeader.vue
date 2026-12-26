@@ -32,6 +32,8 @@
 
 <script>
 import auth from "api/auth/index.js";
+import businessApi from "api/business/index.js";
+import masterApi from "api/master/index.js";
 import LumiiIcon from "@/components/LumiiIcon.vue";
 import { getThemePreference, setThemePreference } from "@/@core/theme";
 import { getToken, getUser, getActiveBusinessId, setActiveBusinessId, removeCreds } from "auth_store/main.js";
@@ -78,8 +80,16 @@ export default {
         this.businesses = [];
       }
     },
-    switchBusiness(event) {
-      this.activeBusinessId = event.target.value;
+    async switchBusiness(event) {
+      const nextBusinessId = event.target.value;
+      try {
+        await businessApi.switchBusiness(nextBusinessId);
+      } catch (error) {
+        // Keep the previous clinic if the backend rejects the switch.
+        event.target.value = this.activeBusinessId;
+        return;
+      }
+      this.activeBusinessId = nextBusinessId;
       setActiveBusinessId(this.activeBusinessId);
       // Reloading forces every view to refetch with the newly selected tenant
       // header and prevents data from the previous clinic remaining on screen.
@@ -88,7 +98,12 @@ export default {
     changeTheme(event) { this.themePreference = event.target.value; setThemePreference(this.themePreference); },
     searchPatients() { this.$router.push({ path: "/ortho/patients", query: this.globalQuery ? { q: this.globalQuery } : {} }); this.menuOpen = false; },
     toggleSidebar() { this.collapsed = !this.collapsed; localStorage.setItem("lumii_sidebar_collapsed", String(this.collapsed)); document.documentElement.dataset.sidebar = this.collapsed ? "collapsed" : "expanded"; },
-    logout() {
+    async logout() {
+      try {
+        await masterApi.logout(false);
+      } catch {
+        // Ignore network errors while clearing the local session.
+      }
       removeCreds();
       this.authenticated = false;
       this.businesses = [];

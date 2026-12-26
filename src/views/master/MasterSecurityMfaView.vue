@@ -62,6 +62,9 @@
           </tr>
         </tbody>
       </table>
+      <div class="actions-left">
+        <button type="button" class="btn-danger" @click="revokeOthers">Revocar otras sesiones</button>
+      </div>
     </section>
   </section>
 </template>
@@ -141,6 +144,19 @@ export default {
       } catch (err) {
         this.error = err.userMessage || "Error revocando sesión.";
       }
+    },
+    async revokeOthers() {
+      this.error = ""; this.success = "";
+      const others = this.sessions.filter((item) => !item.is_current);
+      for (const session of others) {
+        try {
+          await masterApi.revokeSession(session.id);
+        } catch (err) {
+          this.error = err.userMessage || "Error revocando sesiones.";
+        }
+      }
+      this.sessions = this.sessions.filter((item) => item.is_current);
+      if (!this.error) this.success = "Otras sesiones revocadas.";
     },
     formatDate(v) { return v ? new Date(v).toLocaleString() : "—"; },
   },
