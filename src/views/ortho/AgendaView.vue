@@ -1,15 +1,26 @@
 <template>
   <main class="agenda-page">
     <header class="agenda-heading">
-      <div>
-        <p class="eyebrow">LUMII Ortho</p>
-        <h1>Agenda</h1>
+      <div class="heading-copy">
+        <p class="eyebrow"><span class="eyebrow-mark">✦</span> LUMII ORTHO <span class="eyebrow-divider">/</span> ORGANIZACIÓN CLÍNICA</p>
+        <h1>Tu agenda, <span>en armonía.</span></h1>
+        <p class="heading-subtitle">Cada encuentro importa. Ten tu día bajo control.</p>
       </div>
-      <button class="primary" type="button" @click="openCreate()">Nueva cita</button>
+      <button class="primary create-appointment" type="button" @click="openCreate()"><span aria-hidden="true">＋</span> Nueva cita</button>
     </header>
 
+    <section class="agenda-overview" aria-label="Resumen del día">
+      <div class="overview-date">
+        <span class="date-icon" aria-hidden="true">◷</span>
+        <div><span>AGENDA DEL DÍA</span><strong>{{ formatDayHeading(selectedDate) }}</strong></div>
+      </div>
+      <div class="overview-stat"><strong>{{ dailyAppointments.length }}</strong><span>{{ dailyAppointments.length === 1 ? 'cita' : 'citas' }}</span></div>
+      <div class="overview-stat confirmed-stat"><strong>{{ dailyAppointments.filter(item => item.status === 'confirmed').length }}</strong><span>confirmadas</span></div>
+    </section>
+
     <section class="agenda-filters" aria-label="Filtros de agenda">
-      <label>Profesional
+      <div class="filters-intro"><span class="filter-icon" aria-hidden="true">☷</span><div><strong>Encuentra una cita</strong><small>Filtra tu agenda por detalle</small></div></div>
+      <label><span>Profesional</span>
         <select v-model="filters.professional_id" aria-label="Filtrar por profesional" @change="filtersChanged">
           <option value="">Todos los profesionales</option>
           <option v-for="professional in professionals" :key="professional.id" :value="String(professional.id)">
@@ -17,7 +28,7 @@
           </option>
         </select>
       </label>
-      <label>Servicio
+      <label><span>Servicio</span>
         <select v-model="filters.service_id" aria-label="Filtrar por servicio" @change="filtersChanged">
           <option value="">Todos los servicios</option>
           <option v-for="service in services" :key="service.id" :value="String(service.id)">
@@ -25,7 +36,7 @@
           </option>
         </select>
       </label>
-      <label>Estado
+      <label><span>Estado</span>
         <select v-model="filters.status" aria-label="Filtrar por estado" @change="filtersChanged">
           <option value="">Todos los estados</option>
           <option value="scheduled">Programada</option>
@@ -303,17 +314,24 @@ export default {
           right: "dayGridMonth,timeGridWeek,timeGridDay",
         },
         buttonText: { today: "Hoy", month: "Mes", week: "Semana", day: "Día" },
+        slotLabelFormat: { hour: "numeric", minute: "2-digit", hour12: true },
+        eventTimeFormat: { hour: "numeric", minute: "2-digit", hour12: true },
         allDaySlot: false,
         slotMinTime: "06:00:00",
         slotMaxTime: "22:00:00",
-        height: "auto",
+        height: "100%",
         nowIndicator: true,
         navLinks: true,
         editable: true,
         eventDurationEditable: false,
         events: this.fetchCalendarEvents,
+        eventContent: ({ event }) => this.calendarEventContent(event),
         eventDidMount: ({ el, event }) => {
           el.dataset.appointmentId = event.id;
+          el.setAttribute("aria-label", event.title);
+          el.title = event.title;
+          const durationMinutes = event.end && event.start ? (event.end - event.start) / 60000 : 0;
+          el.classList.toggle("event-compact", durationMinutes <= 30 || el.getBoundingClientRect().width < 150);
         },
         dateClick: this.calendarDateClick,
         eventClick: ({ event }) => this.openDetail(event.extendedProps.appointment),
@@ -361,14 +379,21 @@ export default {
           ...this.queryFilters(),
         });
         this.appointments = responseList(response);
-        successCallback(this.appointments.map((appointment) => ({
-          id: String(appointment.id),
-          title: `${this.patientName(appointment.patient)} · ${this.relationName(appointment.service)}`,
-          start: appointment.starts_at,
-          end: appointment.ends_at,
-          editable: ["scheduled", "confirmed"].includes(appointment.status),
-          extendedProps: { appointment },
-        })));
+        successCallback(this.appointments.map((appointment) => {
+          const title = [
+            this.patientFullName(appointment.patient),
+            `${this.formatTime(appointment.starts_at)}–${this.formatTime(appointment.ends_at)}`,
+            this.relationName(appointment.service),
+          ].join(" · ");
+          return {
+            id: String(appointment.id),
+            title,
+            start: appointment.starts_at,
+            end: appointment.ends_at,
+            editable: ["scheduled", "confirmed"].includes(appointment.status),
+            extendedProps: { appointment },
+          };
+        }));
       } catch (error) {
         this.calendarError = error.userMessage || error.response?.data?.message || "No fue posible cargar las citas del calendario.";
         showErrorToast(error, "No fue posible cargar las citas del calendario.");
@@ -663,16 +688,39 @@ export default {
       if (typeof relation === "string") return relation;
       return relation.name || relation.full_name || [relation.first_name, relation.last_name].filter(Boolean).join(" ") || "Sin asignar";
     },
+    patientFullName(patient) {
+      if (!patient) return "Paciente";
+      if (typeof patient === "string") return patient;
+      return patient.full_name || [patient.first_name, patient.last_name].filter(Boolean).join(" ") || patient.name || "Paciente";
+    },
+    calendarEventContent(event) {
+      const appointment = event.extendedProps.appointment || {};
+      const content = document.createElement("div");
+      content.className = "appointment-event-content";
+      const name = document.createElement("strong");
+      name.className = "appointment-event-name";
+      name.textContent = this.patientFullName(appointment.patient);
+
+      const details = document.createElement("div");
+      details.className = "appointment-event-details";
+      const time = document.createElement("span");
+      time.textContent = `${this.formatTime(appointment.starts_at)}–${this.formatTime(appointment.ends_at)}`;
+      const service = document.createElement("span");
+      service.textContent = this.relationName(appointment.service);
+      details.append(time, service);
+      content.append(name, details);
+      return { domNodes: [content] };
+    },
     patientName(patient) {
       return this.relationName(patient) || "Paciente";
     },
     formatTime(value) {
       if (!value) return "";
-      return DateTime.fromISO(value, { setZone: true }).setZone(TIME_ZONE).toFormat("HH:mm");
+      return DateTime.fromISO(value, { setZone: true }).setZone(TIME_ZONE).setLocale("es-CO").toFormat("h:mm a");
     },
     formatDateTime(value) {
       if (!value) return "";
-      return DateTime.fromISO(value, { setZone: true }).setZone(TIME_ZONE).toFormat("dd/LL/yyyy HH:mm");
+      return DateTime.fromISO(value, { setZone: true }).setZone(TIME_ZONE).setLocale("es-CO").toFormat("dd/LL/yyyy h:mm a");
     },
     formatDayHeading(value) {
       return DateTime.fromISO(value, { zone: TIME_ZONE }).setLocale("es").toFormat("cccc, d 'de' LLLL");
@@ -741,79 +789,205 @@ export default {
 
 <style scoped>
 .agenda-page {
-  width: min(1200px, 100%);
+  --agenda-ink: #18332e;
+  --agenda-muted: #71827e;
+  --agenda-line: #e5eeea;
+  --agenda-green: #197a62;
+  --agenda-green-dark: #125c4c;
+  --agenda-mint: #eaf5f0;
+  width: min(1440px, 100%);
   box-sizing: border-box;
   margin: 0 auto;
-  padding: 2rem clamp(1rem, 3vw, 2.5rem);
-  gap: 1rem;
-  color: var(--color-text-primary);
+  padding: clamp(1.35rem, 3vw, 2.75rem) clamp(1rem, 3.5vw, 3.25rem) 3rem;
+  display: grid;
+  gap: 1.2rem;
+  color: var(--agenda-ink);
 }
-.agenda-heading, .mobile-day-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
+.agenda-heading { display:flex; align-items:center; justify-content:space-between; gap:1.5rem; padding: .2rem .15rem .5rem; }
+.heading-copy { min-width:0; }
+.eyebrow { display:flex; align-items:center; gap:.45rem; margin:0 0 .8rem; color:#6b8880; font-size:.68rem; font-weight:800; letter-spacing:.15em; }
+.eyebrow-mark { display:grid; place-items:center; width:1.35rem; height:1.35rem; border-radius:.45rem; color:#fff; background:var(--agenda-green); font-size:.75rem; letter-spacing:0; }
+.eyebrow-divider { color:#b8c8c1; }
+.agenda-heading h1 { margin:0; color:var(--agenda-ink); font-size:clamp(2rem, 4vw, 3.35rem); font-weight:680; line-height:1.06; letter-spacing:-.055em; }
+.agenda-heading h1 span { color:var(--agenda-green); }
+.heading-subtitle { margin:.75rem 0 0; color:var(--agenda-muted); font-size:1rem; line-height:1.5; }
+.primary { display:inline-flex; align-items:center; justify-content:center; gap:.55rem; min-height:3.2rem; padding:.8rem 1.25rem; border:1px solid var(--agenda-green); border-radius:.9rem; background:var(--agenda-green); color:#fff; font-size:.94rem; font-weight:700; box-shadow:0 8px 18px #197a6226; cursor:pointer; transition:transform .18s, background .18s, box-shadow .18s; }
+.primary:hover { transform:translateY(-2px); background:var(--agenda-green-dark); box-shadow:0 11px 22px #197a6233; }
+.create-appointment>span { font-size:1.35rem; font-weight:400; line-height:.7; }
+.agenda-overview { position:relative; overflow:hidden; display:flex; align-items:center; gap:clamp(1rem,3vw,2.75rem); min-height:6.4rem; padding:1.1rem 1.5rem; border:1px solid #d9ebe2; border-radius:1.2rem; background:linear-gradient(112deg,#eaf6f0 0%,#f5faf7 54%,#eff8f5 100%); }
+.agenda-overview::after { content:""; position:absolute; right:14%; top:-5.8rem; width:13rem; height:13rem; border:1px solid #d7eae1; border-radius:50%; box-shadow:0 0 0 1.35rem #e3f1e9,0 0 0 2.7rem #eaf5ef; opacity:.75; pointer-events:none; }
+.overview-date { display:flex; align-items:center; gap:.9rem; min-width:15.5rem; z-index:1; }
+.date-icon { display:grid; place-items:center; width:3rem; height:3rem; border:1px solid #d0e6da; border-radius:1rem; background:#fff; color:var(--agenda-green); font-size:1.55rem; box-shadow:0 4px 10px #174b390a; }
+.overview-date div,.overview-stat { display:flex; flex-direction:column; gap:.25rem; }
+.overview-date div>span { color:#729087; font-size:.62rem; font-weight:800; letter-spacing:.13em; }
+.overview-date strong { color:#21473d; font-size:1.05rem; font-weight:700; text-transform:capitalize; }
+.overview-stat { min-width:7rem; padding-left:1.25rem; border-left:1px solid #cfe2d8; z-index:1; }
+.overview-stat strong { color:#1e5848; font-size:1.65rem; font-weight:720; line-height:1; letter-spacing:-.04em; }
+.overview-stat>span:last-child { color:#6f8780; font-size:.76rem; }
+.confirmed-stat { position:relative; padding-left:1.45rem; }
+.stat-dot { position:absolute; left:.3rem; top:.22rem; width:.48rem; height:.48rem; border-radius:50%; background:#3ca77e; box-shadow:0 0 0 4px #d8eee2; }
+.agenda-filters { display:grid; grid-template-columns:minmax(11rem,1.05fr) repeat(3,minmax(9rem,1fr)); align-items:end; gap:.8rem; padding:1rem 1.15rem; border:1px solid var(--agenda-line); border-radius:1rem; background:#fff; box-shadow:0 8px 24px #18332e08; }
+.filters-intro { display:flex; align-items:center; gap:.7rem; min-height:3.1rem; }
+.filter-icon { display:grid; place-items:center; width:2.45rem; height:2.45rem; border-radius:.8rem; background:#eef6f2; color:var(--agenda-green); font-size:1.25rem; }
+.filters-intro strong,.filters-intro small { display:block; }
+.filters-intro strong { color:#26473e; font-size:.86rem; }
+.filters-intro small { margin-top:.2rem; color:#8a9a95; font-size:.7rem; }
+.agenda-filters label,.appointment-form label,.mobile-day-heading label,.agenda-modal>label { display:grid; gap:.42rem; color:#62766f; font-size:.7rem; font-weight:700; letter-spacing:.015em; }
+.agenda-filters label>span { padding-left:.1rem; }
+.agenda-filters select,.appointment-form select,.appointment-form input,.appointment-form textarea,.mobile-day-heading input,.agenda-modal textarea { box-sizing:border-box; width:100%; min-height:2.8rem; padding:.65rem .8rem; border:1px solid #dfe9e4; border-radius:.72rem; outline:none; background:#fbfdfc; color:#28483e; font:inherit; font-size:.82rem; transition:border-color .15s,box-shadow .15s,background .15s; }
+.agenda-filters select:focus,.appointment-form select:focus,.appointment-form input:focus,.appointment-form textarea:focus,.mobile-day-heading input:focus,.agenda-modal textarea:focus { border-color:#6cb399; background:#fff; box-shadow:0 0 0 3px #e5f4ed; }
+.appointment-form textarea,.agenda-modal textarea { min-height:5rem; resize:vertical; }
+.agenda-mobile-day { display:none; }
+.calendar-panel { min-width:0; padding:1rem 1.1rem 1.2rem; overflow:hidden; border:1px solid var(--agenda-line); border-radius:1.2rem; background:#fff; color:var(--agenda-ink); box-shadow:0 12px 32px #18332e0d; }
+.agenda-feedback,.agenda-state,.agenda-error { margin:0; padding:.8rem 1rem; border:1px solid #d8ebe3; border-radius:.75rem; background:#eef8f3; color:#276b55; }
+.agenda-feedback-error,.agenda-error { border-color:#f1d8d8; background:#fff2f1; color:#a94343; }
+.calendar-error { margin-bottom:0; }
+.agenda-modal { width:100%; min-width:0; color:var(--agenda-ink); }
+.agenda-modal h2 { margin-top:0; color:var(--agenda-ink); }
+.appointment-history { margin-top:1rem; padding-top:.75rem; border-top:1px solid var(--agenda-line); }
+.appointment-history h3 { margin:0 0 .5rem; font-size:1rem; }
+.appointment-history ol,.appointment-history ul { display:grid; gap:.45rem; padding-left:1.25rem; }
+.appointment-history p { margin:.25rem 0; }
+.appointment-history time { color:#74857e; font-size:.85rem; }
+.appointment-form { display:grid; gap:.85rem; }
+.modal-actions,.detail-actions { display:flex; flex-wrap:wrap; gap:.6rem; justify-content:flex-end; margin-top:.5rem; }
+.modal-actions button,.detail-actions button,.agenda-modal>button { padding:.65rem .85rem; font-size:.95rem; }
+.danger { background:#fff0ee; color:#a94343; }
+.status-pill { display:inline-flex; align-items:center; width:fit-content; padding:.28rem .65rem; border-radius:2rem; background:#eef3f1; color:#657971; font-size:.74rem; font-weight:700; }
+.status-confirmed { background:#e8f5ec; color:#27835a; }
+.status-completed { background:#eaf2ff; color:#436fba; }
+.status-cancelled { background:#fff0ee; color:#bc5b57; }
+.status-no_show { background:#fff5e5; color:#a56d19; }
+.status-scheduled { background:#edf3ff; color:#5874b4; }
+:deep(.fc) { --fc-border-color:#e8efeb; --fc-page-bg-color:#fff; --fc-neutral-bg-color:#f8fbf9; --fc-today-bg-color:#f1f8f4; --fc-now-indicator-color:#dc765d; color:#354f47; font-family:inherit; font-size:.82rem; }
+:deep(.fc .fc-toolbar) { gap:.8rem; padding:.35rem .2rem 1rem; }
+:deep(.fc .fc-toolbar-title) { color:#21473d; font-size:1.2rem; font-weight:700; letter-spacing:-.025em; }
+:deep(.fc .fc-button) { box-shadow:none!important; text-transform:none; }
+:deep(.fc .fc-button-primary) { border:1px solid #dce9e2; border-radius:.6rem; background:#fff; color:#4c6b5f; font-size:.76rem; font-weight:650; transition:all .15s; }
+:deep(.fc .fc-button-primary:hover) { border-color:#a9d1be; background:#f1f8f4; color:#17674f; }
+:deep(.fc .fc-button-primary:focus) { box-shadow:0 0 0 3px #e5f4ed!important; }
+:deep(.fc .fc-button-primary:disabled) { border-color:#e7eeea; background:#edf5f0; color:#477b65; opacity:1; }
+:deep(.fc .fc-button-primary:not(:disabled).fc-button-active) { border-color:#197a62; background:#197a62; color:#fff; }
+:deep(.fc .fc-today-button) { padding-inline:.85rem; }
+:deep(.fc .fc-col-header-cell) { background:#f8fbf9; }
+:deep(.fc .fc-col-header-cell-cushion) { padding:.75rem .4rem; color:#70867d; font-size:.72rem; font-weight:700; text-decoration:none; text-transform:uppercase; letter-spacing:.05em; }
+:deep(.fc .fc-timegrid-axis-cushion),:deep(.fc .fc-timegrid-slot-label-cushion) { color:#91a099; font-size:.68rem; }
+:deep(.fc .fc-timegrid-slot) { height:2.55rem; }
+:deep(.fc .fc-timegrid-now-indicator-line) { border-width:2px; }
+:deep(.fc .fc-timegrid-now-indicator-arrow) { border-color:#dc765d; }
+:deep(.fc .fc-day-today .fc-col-header-cell-cushion) { color:#16745a; }
+:deep(.fc .fc-daygrid-day-number) { padding:.55rem .65rem; color:#60766d; font-size:.76rem; text-decoration:none; }
+:deep(.fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number) { display:grid; place-items:center; min-width:1.8rem; min-height:1.8rem; border-radius:50%; background:#197a62; color:#fff; font-weight:700; }
+:deep(.fc .fc-event) { box-sizing:border-box; min-width:0; overflow:hidden; border:0; border-left:4px solid #5881ca; border-radius:.65rem; padding:6px 8px; color:#315a99; font-size:.82rem; font-weight:600; cursor:pointer; box-shadow:0 3px 9px #203e6318; }
+:deep(.fc .fc-event.status-scheduled) { border-left-color:#6685cd; background:#edf2ff; color:#405d9b; }
+:deep(.fc .fc-event.status-confirmed) { border-left-color:#38a579; background:#e9f7ef; color:#287552; }
+:deep(.fc .fc-event.status-completed) { border-left-color:#6194cd; background:#eaf3ff; color:#3c669b; }
+:deep(.fc .fc-event.status-cancelled) { border-left-color:#d47770; background:#fff0ee; color:#a6534d; }
+:deep(.fc .fc-event.status-no_show) { border-left-color:#d59a3d; background:#fff5e3; color:#976720; }
+:deep(.fc .fc-event-main),:deep(.fc .fc-event-main-frame) { min-width:0; overflow:hidden; color:inherit; }
+:deep(.fc .appointment-event-content) { display:grid; gap:3px; min-width:0; overflow:hidden; font-size:.78rem; line-height:1.16; white-space:normal; }
+:deep(.fc .appointment-event-name) { display:block; min-width:0; font-size:.84rem; font-weight:750; overflow-wrap:anywhere; }
+:deep(.fc .appointment-event-details) { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 .35rem; min-width:0; font-size:.74rem; line-height:1.16; overflow-wrap:anywhere; }
+:deep(.fc .appointment-event-details span + span)::before { content:"·"; margin-right:.22rem; opacity:.65; }
+:deep(.fc .fc-event.event-compact) { padding:3px 5px; border-left-width:3px; }
+:deep(.fc .fc-event.event-compact .appointment-event-content) { gap:1px; font-size:.67rem; line-height:1.08; }
+:deep(.fc .fc-event.event-compact .appointment-event-name) { font-size:.7rem; }
+:deep(.fc .fc-event.event-compact .appointment-event-details) { gap:0 .22rem; font-size:.62rem; line-height:1.08; }
+:deep(.fc .fc-daygrid-day-frame) { min-height:6.5rem; }
+:deep(.fc .fc-list) { border-color:#e7efea; }
+:deep(.fc .fc-list-day-cushion) { background:#f5faf7; }
+:deep(.fc .fc-list-event:hover td) { background:#f4faf6; }
+@media (max-width:900px) {
+  .agenda-overview { gap:1.2rem; padding-inline:1rem; }
+  .overview-date { min-width:13rem; }
+  .agenda-filters { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .filters-intro { grid-column:1/-1; min-height:auto; }
 }
-.agenda-heading h1, .mobile-day-heading h2 { margin: 0; color: var(--color-text-primary); }
-.eyebrow { margin: 0 0 .25rem; color: var(--color-primary); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
-.primary { padding: .7rem 1rem; background: var(--color-primary); color: var(--color-surface); font-size: 1rem; font-weight: 700; }
-.agenda-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
-.agenda-filters label, .appointment-form label, .mobile-day-heading label, .agenda-modal > label {
-  display: grid; gap: .4rem; color: var(--color-text-primary); font-size: .9rem; font-weight: 600;
+@media (max-width:700px) {
+  .agenda-page { gap:.9rem; padding:1.25rem .85rem 2rem; }
+  .agenda-heading { align-items:flex-start; gap:.8rem; }
+  .eyebrow { margin-bottom:.55rem; font-size:.56rem; letter-spacing:.11em; }
+  .eyebrow-mark { width:1.2rem; height:1.2rem; }
+  .agenda-heading h1 { max-width:14rem; font-size:clamp(1.75rem,8vw,2.3rem); }
+  .heading-subtitle { max-width:16rem; margin-top:.5rem; font-size:.83rem; }
+  .create-appointment { flex:none; min-height:2.8rem; padding:.65rem .78rem; border-radius:.75rem; font-size:.78rem; }
+  .create-appointment>span { font-size:1.1rem; }
+  .agenda-overview { min-height:5.4rem; gap:.8rem; padding:.8rem .9rem; border-radius:1rem; }
+  .agenda-overview::after { right:-3.5rem; opacity:.5; }
+  .overview-date { min-width:0; flex:1; gap:.6rem; }
+  .date-icon { width:2.5rem; height:2.5rem; border-radius:.8rem; font-size:1.25rem; }
+  .overview-date div>span { font-size:.52rem; }
+  .overview-date strong { max-width:9rem; font-size:.86rem; }
+  .overview-stat { min-width:4.3rem; padding-left:.75rem; }
+  .overview-stat strong { font-size:1.35rem; }
+  .overview-stat>span:last-child { font-size:.63rem; }
+  .confirmed-stat { display:none; }
+  .agenda-filters { grid-template-columns:1fr; gap:.65rem; padding:.85rem; }
+  .filters-intro { grid-column:auto; }
+  .agenda-filters label { gap:.3rem; }
+  .agenda-filters select { min-height:2.65rem; }
+  .agenda-mobile-day { display:block; padding:1rem; border:1px solid var(--agenda-line); border-radius:1rem; background:#fff; box-shadow:0 10px 24px #18332e0a; }
+  .mobile-day-heading { display:flex; align-items:flex-start; flex-direction:row; }
+  .mobile-day-heading h2 { margin:.2rem 0 0; color:#21473d; font-size:1rem; text-transform:capitalize; }
+  .mobile-day-heading label { display:grid; gap:.25rem; font-size:.61rem; }
+  .mobile-day-heading input { width:9.1rem; min-height:2.35rem; padding:.45rem; font-size:.75rem; }
+  .daily-appointments { display:grid; gap:.65rem; margin-top:.9rem; }
+  .daily-card { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.55rem; padding:.85rem; border:1px solid #e6eee9; border-left:3px solid #62ac8a; border-radius:.8rem; background:#fbfdfc; }
+  .daily-card-main { display:grid; justify-items:start; gap:.2rem; padding:0; border:0; background:transparent; color:var(--agenda-ink); text-align:left; font-size:.86rem; cursor:pointer; }
+  .daily-card-main time { color:var(--agenda-green); font-size:.75rem; font-weight:800; }
+  .daily-card-main strong { font-size:.88rem; }
+  .daily-card-main span { color:#81918b; font-size:.7rem; }
+  .quiet-action { grid-column:1/-1; width:fit-content; padding:.35rem .1rem; border:0; background:transparent; color:#327b63; font-size:.76rem; font-weight:700; }
+  .calendar-panel { display:none; }
+  .detail-actions { justify-content:flex-start; }
 }
-.agenda-filters select, .appointment-form select, .appointment-form input, .appointment-form textarea, .mobile-day-heading input, .agenda-modal textarea {
-  box-sizing: border-box; width: 100%; min-height: 2.8rem; padding: .65rem .75rem; border: 1px solid var(--color-border); border-radius: .5rem; background: var(--color-surface); color: var(--color-text-primary); font: inherit;
+@media (max-width:390px) {
+  .agenda-heading { flex-wrap:wrap; }
+  .agenda-heading .create-appointment { margin-left:auto; }
+  .agenda-overview { gap:.45rem; }
+  .overview-date strong { max-width:7.4rem; }
 }
-.appointment-form textarea, .agenda-modal textarea { min-height: 5rem; resize: vertical; }
-.agenda-mobile-day { display: none; }
-.calendar-panel { padding: 1rem; border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text-primary); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); }
-.agenda-feedback, .agenda-state, .agenda-error { margin: .5rem 0; padding: .8rem 1rem; border-radius: .5rem; background: var(--color-info-soft); color: var(--color-brand-950); }
-.agenda-feedback-error { background: var(--color-danger-soft); color: var(--color-danger); }
-.agenda-error { background: var(--color-danger-soft); color: var(--color-danger); }
-.calendar-error { margin-bottom: .75rem; }
-.agenda-modal { width: min(540px, 85vw); color: var(--color-text-primary); }
-.agenda-modal h2 { margin-top: 0; color: var(--color-text-primary); }
-.appointment-history { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--color-border); }
-.appointment-history h3 { margin: 0 0 .5rem; font-size: 1rem; }
-.appointment-history ol, .appointment-history ul { display: grid; gap: .45rem; padding-left: 1.25rem; }
-.appointment-history p { margin: .25rem 0; }
-.appointment-history time { color: var(--color-text-secondary); font-size: .85rem; }
-.appointment-form { display: grid; gap: .85rem; }
-.modal-actions, .detail-actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: flex-end; margin-top: .5rem; }
-.modal-actions button, .detail-actions button, .agenda-modal > button { padding: .65rem .85rem; font-size: .95rem; }
-.danger { background: var(--color-danger-soft); color: var(--color-danger); }
-.status-pill { display: inline-flex; width: fit-content; padding: .22rem .55rem; border-radius: 2rem; background: var(--color-surface-secondary); color: var(--color-text-secondary); font-size: .78rem; font-weight: 700; }
-.status-confirmed { background: var(--color-success-soft); color: var(--color-success); }
-.status-completed { background: var(--color-info-soft); color: var(--color-info); }
-.status-cancelled { background: var(--color-danger-soft); color: var(--color-danger); }
-.status-no_show { background: var(--color-warning-soft); color: #80590d; }
-.status-scheduled { background: var(--color-info-soft); color: var(--color-info); }
-:deep(.fc .fc-button-primary) { background: var(--color-primary); border-color: var(--color-primary); }
-:deep(.fc .fc-button-primary:disabled) { background: var(--color-brand-300); border-color: var(--color-brand-300); }
-:deep(.fc .fc-event) { border: 0; padding: 2px 4px; cursor: pointer; }
-:deep(.fc .status-confirmed) { background: var(--color-success); }
-:deep(.fc .status-completed) { background: var(--color-info); }
-:deep(.fc .status-cancelled) { background: var(--color-danger); }
-:deep(.fc .status-no_show) { background: var(--color-warning); }
-@media (max-width: 700px) {
-  .agenda-page { padding: 1.25rem .85rem; }
-  .agenda-heading { align-items: flex-start; }
-  .agenda-heading h1 { font-size: 1.7rem; }
-  .agenda-heading .primary { font-size: .95rem; }
-  .agenda-filters { grid-template-columns: 1fr; gap: .5rem; }
-  .agenda-mobile-day { display: block; padding: 1rem; border-radius: var(--radius-lg); background: var(--color-surface); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); }
-  .mobile-day-heading { align-items: flex-start; flex-direction: column; }
-  .mobile-day-heading h2 { font-size: 1.15rem; text-transform: capitalize; }
-  .mobile-day-heading label { display: flex; align-items: center; gap: .5rem; }
-  .mobile-day-heading input { width: auto; min-height: 2.4rem; }
-  .daily-appointments { display: grid; gap: .7rem; margin-top: .75rem; }
-  .daily-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .55rem; padding: .8rem; border-left: 4px solid var(--color-primary); border-radius: .45rem; background: var(--color-surface-secondary); }
-  .daily-card-main { display: grid; justify-items: start; gap: .2rem; padding: 0; background: transparent; color: var(--color-text-primary); text-align: left; font-size: .9rem; }
-  .daily-card-main time { color: var(--color-primary); font-size: .84rem; font-weight: 700; }
-  .daily-card-main span { color: var(--color-text-secondary); }
-  .quiet-action { grid-column: 1 / -1; width: fit-content; padding: .35rem .6rem; background: transparent; color: var(--color-brand-700); font-size: .85rem; }
-  .calendar-panel { display: none; }
-  .agenda-modal { width: min(540px, 82vw); }
-  .detail-actions { justify-content: flex-start; }
+
+@media (min-width: 1101px) and (min-height: 700px) {
+  .agenda-page {
+    height: calc(100dvh - 64px);
+    min-height: 0;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    gap: .7rem;
+    overflow: hidden;
+    padding-block: 1rem;
+  }
+  .agenda-heading { padding: 0 .15rem; }
+  .eyebrow { margin-bottom: .45rem; font-size: .6rem; }
+  .eyebrow-mark { width: 1.15rem; height: 1.15rem; }
+  .agenda-heading h1 { font-size: 2.15rem; }
+  .heading-subtitle { margin-top: .35rem; font-size: .82rem; }
+  .primary { min-height: 2.65rem; padding: .6rem 1rem; font-size: .84rem; }
+  .agenda-overview { min-height: 3.7rem; gap: 1.1rem; padding: .45rem .8rem; border-radius: .8rem; box-shadow: none; }
+  .agenda-overview::after { display: none; }
+  .overview-date { min-width: 14rem; gap: .6rem; }
+  .date-icon { width: 2.1rem; height: 2.1rem; border-radius: .65rem; font-size: 1.1rem; }
+  .overview-date div { gap: .1rem; }
+  .overview-date div>span { font-size: .52rem; }
+  .overview-date strong { font-size: .88rem; }
+  .overview-stat { min-width: 0; flex-direction: row; align-items: baseline; gap: .35rem; padding-left: .9rem; }
+  .overview-stat strong { font-size: 1.05rem; }
+  .overview-stat>span:last-child { font-size: .68rem; }
+  .confirmed-stat { padding-left: .9rem; }
+  .agenda-filters { grid-template-columns:minmax(10rem,1.05fr) repeat(3,minmax(8rem,1fr)); gap: .6rem; padding: .65rem .8rem; border-radius: .8rem; box-shadow: none; }
+  .filters-intro { min-height: 2.55rem; }
+  .filter-icon { width: 2rem; height: 2rem; border-radius: .65rem; font-size: 1rem; }
+  .filters-intro strong { font-size: .76rem; }
+  .filters-intro small { font-size: .62rem; }
+  .agenda-filters label { gap: .25rem; font-size: .64rem; }
+  .agenda-filters select { min-height: 2.3rem; padding: .45rem .65rem; font-size: .75rem; }
+  .calendar-panel { min-height: 0; padding: .55rem .7rem .65rem; border-radius: .9rem; }
+  :deep(.fc) { height: 100%; }
+  :deep(.fc .fc-toolbar) { gap: .5rem; padding: 0 0 .45rem; }
+  :deep(.fc .fc-toolbar-title) { font-size: 1rem; }
+  :deep(.fc .fc-button-primary) { padding: .3rem .5rem; font-size: .68rem; }
+  :deep(.fc .fc-col-header-cell-cushion) { padding: .45rem .25rem; font-size: .64rem; }
+  :deep(.fc .fc-timegrid-slot) { height: 2.2rem; }
+  :deep(.fc .fc-daygrid-day-frame) { min-height: 4.6rem; }
 }
 </style>

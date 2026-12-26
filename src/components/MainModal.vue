@@ -100,24 +100,47 @@ export default {
 <style scoped>
 .modal-container {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0;
   background-color: rgba(0, 0, 0, 0.5);
   display: flex;
   justify-content: center;
   align-items: center;
-  overflow-y: auto;
+  overflow: hidden;
   padding: 1rem;
   box-sizing: border-box;
   z-index: var(--z-modal);
-  -webkit-overflow-scrolling: touch;
 }
-
 
 .modal {
   position: relative;
+  display: block !important;
+  flex: none;
+  box-sizing: border-box;
+  width: min(44rem, calc(100vw - 2rem)) !important;
+  min-width: 0;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+:deep(._layout-text) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+:deep(.modal form) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0 !important;
+  max-width: 100%;
+}
+
+:deep(.modal img) {
+  max-width: 100%;
+  height: auto;
 }
 
 .modal-close-button {
@@ -138,23 +161,14 @@ export default {
 @media (max-width: 600px) {
   .modal-container {
     align-items: flex-end;
-    padding: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
   }
   .modal {
-    width: 100%;
+    width: 100% !important;
+    max-width: 100%;
     max-height: 92dvh;
-    overflow-y: auto;
-    padding: var(--space-4);
+    overflow: auto !important;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    -webkit-overflow-scrolling: touch;
   }
-  .modal-container {
-    -webkit-overflow-scrolling: touch;
-  }
-}
-
-button {
-  margin-top: 10px;
-  padding: 0.3vw;
 }
 </style>
