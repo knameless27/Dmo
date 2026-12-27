@@ -10,11 +10,7 @@
 
     <section class="filters" aria-label="Filtros de profesionales">
       <input v-model="search" type="search" placeholder="Buscar nombre, documento, correo o especialidad" @input="scheduleLoad" />
-      <select v-model="status" aria-label="Filtrar por estado" @change="loadProfessionals">
-        <option value="">Todos los estados</option>
-        <option value="true">Activos</option>
-        <option value="false">Inactivos</option>
-      </select>
+      <MainDropdown v-model="status" :options="statusOptions" placeholder="Todos los estados" aria-label="Filtrar por estado" @change="loadProfessionals" />
     </section>
 
     <p v-if="feedback" class="feedback" role="status">{{ feedback }}</p>
@@ -57,16 +53,7 @@
         </div>
         <label>Perfil o descripción<textarea v-model.trim="form.profile" name="profile" maxlength="5000"></textarea></label>
         <label>Servicios que puede prestar
-          <select v-model="form.service_ids" name="service_ids" multiple size="4">
-            <option
-              v-for="service in services"
-              :key="service.id"
-              :value="Number(service.id)"
-              :disabled="!service.status && !form.service_ids.includes(Number(service.id))"
-            >
-              {{ service.name }} · {{ service.duration_minutes }} min
-            </option>
-          </select>
+          <MainDropdown v-model="form.service_ids" :options="serviceOptions" multiple show-clear placeholder="Selecciona servicios" />
         </label>
 
         <fieldset class="availability">
@@ -125,6 +112,7 @@ import serviceApi from "api/service/index.js";
 import MainModal from "@/components/MainModal.vue";
 import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
+import MainDropdown from "@/components/MainDropdown.vue";
 
 const emptyForm = () => ({
   name: "",
@@ -148,7 +136,7 @@ const days = [
 ];
 
 export default {
-  components: { MainModal, StateMessage },
+  components: { MainModal, StateMessage, MainDropdown },
   data() {
     return {
       professionals: [],
@@ -171,8 +159,17 @@ export default {
       form: emptyForm(),
       detail: {},
       searchTimer: null,
-      days,
+      statusOptions: [
+        { label: "Todos los estados", value: "" },
+        { label: "Activos", value: "true" },
+        { label: "Inactivos", value: "false" },
+      ],
     };
+  },
+  computed: {
+    serviceOptions() {
+      return this.services.map((service) => ({ label: `${service.name} · ${service.duration_minutes} min`, value: Number(service.id) }));
+    },
   },
   created() {
     this.loadProfessionals();

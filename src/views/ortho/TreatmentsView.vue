@@ -13,10 +13,7 @@
         <input v-model="search" type="search" placeholder="Tratamiento o paciente" @input="scheduleLoad" />
       </label>
       <label>Estado
-        <select v-model="status" aria-label="Filtrar por estado" @change="loadTreatments">
-          <option value="">Todos los estados</option>
-          <option v-for="item in statuses" :key="item.value" :value="item.value">{{ item.label }}</option>
-        </select>
+        <MainDropdown v-model="status" :options="statusOptions" placeholder="Todos los estados" @change="loadTreatments" />
       </label>
     </section>
 
@@ -53,16 +50,10 @@
         <h2>Nuevo tratamiento</h2>
         <form class="treatment-form" @submit.prevent="saveTreatment">
           <label>Paciente
-            <select v-model="form.patient_id" required aria-label="Paciente">
-              <option value="" disabled>Selecciona un paciente</option>
-              <option v-for="patient in patients" :key="patient.id" :value="String(patient.id)">{{ patientName(patient) }}</option>
-            </select>
+            <MainDropdown v-model="form.patient_id" placeholder="Selecciona un paciente" :options="patientOptions" required />
           </label>
           <label>Profesional responsable
-            <select v-model="form.professional_id" required aria-label="Profesional responsable">
-              <option value="" disabled>Selecciona un profesional</option>
-              <option v-for="professional in professionals" :key="professional.id" :value="String(professional.id)">{{ professional.name }}</option>
-            </select>
+            <MainDropdown v-model="form.professional_id" placeholder="Selecciona un profesional" :options="professionalOptions" required />
           </label>
           <label>Nombre o tipo de tratamiento<input v-model.trim="form.name" required maxlength="150" /></label>
           <label>Descripción administrativa<textarea v-model.trim="form.description" maxlength="10000"></textarea></label>
@@ -92,6 +83,7 @@ import MainModal from "@/components/MainModal.vue";
 import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 import MainDatePicker from "@/components/MainDatePicker.vue";
+import MainDropdown from "@/components/MainDropdown.vue";
 
 const responseList = (response) => {
   const data = response?.data?.data || response?.data || [];
@@ -110,7 +102,7 @@ const emptyForm = () => ({
 });
 
 export default {
-  components: { MainModal, StateMessage, MainDatePicker },
+  components: { MainModal, StateMessage, MainDatePicker, MainDropdown },
   data() {
     return {
       treatments: [],
@@ -120,12 +112,13 @@ export default {
       status: "",
       page: 1,
       pagination: { current_page: 1, last_page: 1, total: 0 },
-      statuses: [
-        { value: "planned", label: "Planificado" },
-        { value: "active", label: "Activo" },
-        { value: "paused", label: "Pausado" },
-        { value: "completed", label: "Finalizado" },
-        { value: "cancelled", label: "Cancelado" },
+      statusOptions: [
+        { label: "Todos los estados", value: "" },
+        { label: "Planificado", value: "planned" },
+        { label: "Activo", value: "active" },
+        { label: "Pausado", value: "paused" },
+        { label: "Finalizado", value: "completed" },
+        { label: "Cancelado", value: "cancelled" },
       ],
       loading: false,
       saving: false,
@@ -139,6 +132,12 @@ export default {
     };
   },
   computed: {
+    patientOptions() {
+      return this.patients.map((p) => ({ label: this.patientName(p), value: String(p.id) }));
+    },
+    professionalOptions() {
+      return this.professionals.map((p) => ({ label: p.name, value: String(p.id) }));
+    },
     optionsReady() {
       return this.patients.length > 0 && this.professionals.length > 0 && !this.optionsError;
     },
@@ -236,7 +235,7 @@ export default {
       return patient.full_name || `${patient.first_name || ""} ${patient.last_name || ""}`.trim();
     },
     statusLabel(status) {
-      return this.statuses.find((item) => item.value === status)?.label || status;
+      return this.statusOptions.find((item) => item.value === status)?.label || status;
     },
     formatDate(value) {
       if (!value) return "Sin fecha";
@@ -265,7 +264,7 @@ export default {
 h1,h2 { margin:.25rem 0 1rem; }
 .filters { display:grid; grid-template-columns:minmax(240px,1fr) 240px; gap:.75rem; margin-bottom:1rem; }
 .filters label,.treatment-form label { display:grid; gap:.35rem; }
-.filters input,.filters select { width:100%; box-sizing:border-box; }
+.filters input { width:100%; box-sizing:border-box; }
 .treatment-list { display:grid; gap:0; border-top:1px solid var(--color-border); }
 .treatment-card { display:grid; grid-template-columns:minmax(0,1fr) minmax(160px,auto); justify-content:space-between; align-items:center; gap:1rem; padding:1rem .35rem; background:transparent; border:0; border-bottom:1px solid var(--color-border); border-radius:0; }
 .treatment-main p { margin:.35rem 0; }

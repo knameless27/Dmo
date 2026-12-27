@@ -10,11 +10,7 @@
 
     <section class="filters" aria-label="Filtros de servicios">
       <input v-model="search" type="search" placeholder="Buscar servicio o descripción" @input="scheduleLoad" />
-      <select v-model="status" aria-label="Filtrar por estado" @change="loadServices">
-        <option value="">Todos los estados</option>
-        <option value="true">Activos</option>
-        <option value="false">Inactivos</option>
-      </select>
+      <MainDropdown v-model="status" :options="statusOptions" placeholder="Todos los estados" @change="loadServices" />
     </section>
 
     <p v-if="feedback" class="feedback" role="status">{{ feedback }}</p>
@@ -52,16 +48,7 @@
         </div>
         <label>Descripción<textarea v-model.trim="form.description" name="description" maxlength="5000"></textarea></label>
         <label>Profesionales que prestan el servicio
-          <select v-model="form.professional_ids" name="professional_ids" multiple size="4">
-            <option
-              v-for="professional in professionals"
-              :key="professional.id"
-              :value="Number(professional.id)"
-              :disabled="!professional.status && !form.professional_ids.includes(Number(professional.id))"
-            >
-              {{ professional.name }}{{ professional.specialty ? ` · ${professional.specialty}` : "" }}
-            </option>
-          </select>
+          <MainDropdown v-model="form.professional_ids" :options="professionalOptions" multiple show-clear placeholder="Selecciona profesionales" />
         </label>
         <p v-if="formError" class="state error" role="alert">{{ formError }}</p>
         <div class="form-actions">
@@ -101,6 +88,7 @@ import serviceApi from "api/service/index.js";
 import MainModal from "@/components/MainModal.vue";
 import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
+import MainDropdown from "@/components/MainDropdown.vue";
 
 const emptyForm = () => ({
   name: "",
@@ -110,8 +98,14 @@ const emptyForm = () => ({
   professional_ids: [],
 });
 
+const STATUS_OPTIONS = [
+  { label: "Todos los estados", value: "" },
+  { label: "Activos", value: "true" },
+  { label: "Inactivos", value: "false" },
+];
+
 export default {
-  components: { MainModal, StateMessage },
+  components: { MainModal, StateMessage, MainDropdown },
   data() {
     return {
       services: [],
@@ -134,7 +128,13 @@ export default {
       form: emptyForm(),
       detail: {},
       searchTimer: null,
+      statusOptions: STATUS_OPTIONS,
     };
+  },
+  computed: {
+    professionalOptions() {
+      return this.professionals.map((p) => ({ label: p.name, value: Number(p.id) }));
+    },
   },
   created() {
     this.loadServices();
@@ -278,7 +278,7 @@ export default {
 .eyebrow { margin:0; color:var(--color-text-muted); text-transform:uppercase; font-size:.75rem; letter-spacing:.12em; }
 h1,h2 { margin:.25rem 0 1rem; }
 .filters { display:grid; grid-template-columns:minmax(240px,1fr) 200px; gap:.75rem; margin-bottom:1rem; }
-.filters input,.filters select { width:100%; box-sizing:border-box; }
+.filters input { width:100%; box-sizing:border-box; }
 .resource-list { display:grid; gap:0; border-top:1px solid var(--color-border); }
 .resource-card { display:grid; grid-template-columns:minmax(0,1fr) auto; justify-content:space-between; align-items:center; gap:1rem; padding:.9rem .35rem; background:transparent; border:0; border-bottom:1px solid var(--color-border); border-radius:0; }
 .resource-main p { margin:.3rem 0; }
@@ -296,7 +296,6 @@ h1,h2 { margin:.25rem 0 1rem; }
 .form-grid { display:grid; grid-template-columns:repeat(2,minmax(180px,1fr)); gap:.75rem; }
 .resource-form label { display:grid; gap:.35rem; }
 .resource-form textarea { min-height:90px; resize:vertical; }
-.resource-form select[multiple] { min-height:7rem; }
 @media (max-width:760px) {
   .resource-page { padding:1rem; }
   .page-heading { align-items:flex-end; }

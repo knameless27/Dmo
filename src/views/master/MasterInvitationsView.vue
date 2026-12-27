@@ -15,32 +15,18 @@
     <form v-if="showForm" class="panel form-grid" @submit.prevent="sendInvite">
       <div class="fields">
         <label>Clínica *
-          <select v-model="form.business_id" required>
-            <option value="">Selecciona una clínica</option>
-            <option v-for="b in businesses" :key="b.id" :value="b.id">{{ b.commercial_name || b.name }} ({{ b.slug }})</option>
-          </select>
+          <MainDropdown v-model="form.business_id" placeholder="Selecciona una clínica" :options="businessOptions" required />
         </label>
         <label>Correo invitado *<input v-model.trim="form.email" type="email" required /></label>
         <label>Rol *
-          <select v-model="form.role">
-            <option value="business_owner">business_owner</option>
-            <option value="business_admin">business_admin</option>
-            <option value="professional">professional</option>
-            <option value="receptionist">receptionist</option>
-          </select>
+          <MainDropdown v-model="form.role" :options="roleOptions" />
         </label>
       </div>
       <div class="actions"><button type="submit" class="btn-primary">Enviar invitación</button></div>
     </form>
 
     <div class="filters">
-      <select v-model="statusFilter" @change="load">
-        <option value="">Todos los estados</option>
-        <option value="pending">Pendientes</option>
-        <option value="accepted">Aceptadas</option>
-        <option value="expired">Expiradas</option>
-        <option value="revoked">Revocadas</option>
-      </select>
+      <MainDropdown v-model="statusFilter" placeholder="Todos los estados" :options="statusFilterOptions" @change="load" />
     </div>
 
     <StateMessage v-if="loading" kind="loading" message="Cargando invitaciones…" />
@@ -68,10 +54,26 @@
 import masterApi from "api/master/index.js";
 import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
+import MainDropdown from "@/components/MainDropdown.vue";
+
+const ROLE_OPTIONS = [
+  { label: "business_owner", value: "business_owner" },
+  { label: "business_admin", value: "business_admin" },
+  { label: "professional", value: "professional" },
+  { label: "receptionist", value: "receptionist" },
+];
+
+const STATUS_FILTER_OPTIONS = [
+  { label: "Todos los estados", value: "" },
+  { label: "Pendientes", value: "pending" },
+  { label: "Aceptadas", value: "accepted" },
+  { label: "Expiradas", value: "expired" },
+  { label: "Revocadas", value: "revoked" },
+];
 
 export default {
   name: "MasterInvitationsView",
-  components: { StateMessage },
+  components: { StateMessage, MainDropdown },
   data() {
     return {
       loading: true,
@@ -82,6 +84,8 @@ export default {
       items: [],
       businesses: [],
       form: { business_id: "", email: "", role: "business_owner" },
+      roleOptions: ROLE_OPTIONS,
+      statusFilterOptions: STATUS_FILTER_OPTIONS,
     };
   },
   async created() {
@@ -131,6 +135,11 @@ export default {
     },
     formatDate(v) { return v ? new Date(v).toLocaleDateString() : "—"; },
   },
+  computed: {
+    businessOptions() {
+      return this.businesses.map((b) => ({ label: `${b.commercial_name || b.name} (${b.slug})`, value: b.id }));
+    },
+  },
 };
 </script>
 
@@ -144,7 +153,7 @@ h1 { margin: 0.15rem 0; font-size: 1.65rem; }
 .form-grid { display: grid; gap: 0.9rem; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; }
 label { display: grid; gap: 0.3rem; font-size: 0.8rem; font-weight: 600; }
-input, select { min-height: 38px; padding: 0.4rem 0.65rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); }
+input { min-height: 38px; padding: 0.4rem 0.65rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); }
 .actions { display: flex; justify-content: flex-end; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }

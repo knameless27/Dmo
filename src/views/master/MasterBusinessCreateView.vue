@@ -21,7 +21,7 @@
           <label>Identificador (slug)<input v-model.trim="form.slug" pattern="[a-zA-Z0-9-]+" maxlength="100" placeholder="Opcional, se genera del nombre" /></label>
           <label>Tipo de documento legal<input v-model.trim="form.identification_type" maxlength="30" placeholder="NIT" /></label>
           <label>NIT / identificador legal<input v-model.trim="form.identification_number" maxlength="80" /></label>
-          <label>Plan *<select v-model="form.plan"><option value="standard">Standard</option><option value="professional">Professional</option><option value="enterprise">Enterprise</option></select></label>
+          <label>Plan *<MainDropdown v-model="form.plan" :options="planOptions" required /></label>
           <label>URL / ruta de logo<input v-model.trim="form.logo_path" maxlength="500" placeholder="https://…" /></label>
         </div>
       </fieldset>
@@ -42,29 +42,13 @@
         <legend>Configuración operativa</legend>
         <div class="fields">
           <label>Zona horaria *
-            <select v-model="form.timezone" required>
-              <option value="America/Bogota">America/Bogota</option>
-              <option value="America/Mexico_City">America/Mexico_City</option>
-              <option value="America/Lima">America/Lima</option>
-              <option value="America/Santiago">America/Santiago</option>
-              <option value="America/Argentina/Buenos_Aires">America/Argentina/Buenos_Aires</option>
-              <option value="America/New_York">America/New_York</option>
-              <option value="UTC">UTC</option>
-            </select>
+            <MainDropdown v-model="form.timezone" :options="timezoneOptions" required />
           </label>
           <label>Moneda *
-            <select v-model="form.currency" required>
-              <option v-for="cur in ['COP','MXN','PEN','CLP','ARS','USD']" :key="cur" :value="cur">{{ cur }}</option>
-            </select>
+            <MainDropdown v-model="form.currency" :options="currencyOptions" required />
           </label>
           <label>Formato regional
-            <select v-model="form.locale">
-              <option value="es-CO">es-CO</option>
-              <option value="es-MX">es-MX</option>
-              <option value="es-PE">es-PE</option>
-              <option value="es-CL">es-CL</option>
-              <option value="es-AR">es-AR</option>
-            </select>
+            <MainDropdown v-model="form.locale" :options="localeOptions" />
           </label>
           <label>Duración cita por defecto (min)
             <input v-model.number="form.default_appointment_duration" type="number" min="5" max="480" />
@@ -99,10 +83,11 @@
 import masterApi from "api/master/index.js";
 import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
+import MainDropdown from "@/components/MainDropdown.vue";
 
 export default {
   name: "MasterBusinessCreateView",
-  components: { StateMessage },
+  components: { StateMessage, MainDropdown },
   data() {
     return {
       saving: false,
@@ -130,6 +115,22 @@ export default {
         owner_user_id: "",
         send_owner_invitation: true,
       },
+      planOptions: [
+        { label: "Standard", value: "standard" },
+        { label: "Professional", value: "professional" },
+        { label: "Enterprise", value: "enterprise" },
+      ],
+      timezoneOptions: [
+        { label: "America/Bogota", value: "America/Bogota" },
+        { label: "America/Mexico_City", value: "America/Mexico_City" },
+        { label: "America/Lima", value: "America/Lima" },
+        { label: "America/Santiago", value: "America/Santiago" },
+        { label: "America/Argentina/Buenos_Aires", value: "America/Argentina/Buenos_Aires" },
+        { label: "America/New_York", value: "America/New_York" },
+        { label: "UTC", value: "UTC" },
+      ],
+      currencyOptions: ["COP", "MXN", "PEN", "CLP", "ARS", "USD"].map((c) => ({ label: c, value: c })),
+      localeOptions: ["es-CO", "es-MX", "es-PE", "es-CL", "es-AR"].map((l) => ({ label: l, value: l })),
     };
   },
   methods: {

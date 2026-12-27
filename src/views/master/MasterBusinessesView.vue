@@ -11,14 +11,7 @@
 
     <div class="filters">
       <input v-model.trim="search" type="search" placeholder="Buscar por nombre, razón social, slug o correo…" @keyup.enter="load(1)" />
-      <select v-model="lifecycleStatus" @change="load(1)">
-        <option value="">Todos los estados</option>
-        <option value="active">Activa</option>
-        <option value="provisioning">Provisionando</option>
-        <option value="suspended">Suspendida</option>
-        <option value="provision_failed">Fallo de provisionamiento</option>
-        <option value="decommissioned">Dada de baja</option>
-      </select>
+      <MainDropdown v-model="lifecycleStatus" placeholder="Todos los estados" :options="lifecycleStatusOptions" @change="load(1)" />
       <button type="button" class="btn-secondary" @click="load(1)">Filtrar</button>
     </div>
 
@@ -72,10 +65,20 @@
 import masterApi from "api/master/index.js";
 import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
+import MainDropdown from "@/components/MainDropdown.vue";
+
+const LIFECYCLE_OPTIONS = [
+  { label: "Todos los estados", value: "" },
+  { label: "Activa", value: "active" },
+  { label: "Provisionando", value: "provisioning" },
+  { label: "Suspendida", value: "suspended" },
+  { label: "Fallo de provisionamiento", value: "provision_failed" },
+  { label: "Dada de baja", value: "decommissioned" },
+];
 
 export default {
   name: "MasterBusinessesView",
-  components: { StateMessage },
+  components: { StateMessage, MainDropdown },
   data() {
     return {
       loading: true,
@@ -84,6 +87,7 @@ export default {
       lifecycleStatus: "",
       items: [],
       pagination: { current_page: 1, last_page: 1 },
+      lifecycleStatusOptions: LIFECYCLE_OPTIONS,
     };
   },
   async created() {
@@ -134,7 +138,6 @@ h1 { margin: 0.15rem 0; font-size: 1.7rem; }
 .muted { margin: 0; color: var(--color-text-muted); font-size: 0.9rem; }
 .filters { display: flex; flex-wrap: wrap; gap: 0.65rem; }
 .filters input { flex: 1 1 260px; min-height: 40px; padding: 0 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); }
-.filters select { min-height: 40px; padding: 0 0.7rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); }
 .btn-primary, .btn-secondary { display: inline-flex; align-items: center; min-height: 40px; padding: 0 1rem; border-radius: var(--radius-sm); font-weight: 650; font-size: 0.86rem; text-decoration: none; cursor: pointer; }
 .btn-primary { background: var(--color-primary); color: #fff; border: 0; }
 .btn-secondary { background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); }

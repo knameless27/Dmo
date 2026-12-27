@@ -3,39 +3,14 @@
     <div class="agenda-modal">
       <h2>{{ heading }}</h2>
       <form class="appointment-form" @submit.prevent="emitSubmit">
-        <label v-if="formMode !== 'reschedule'">Buscar paciente
-          <input
-            v-model="patientSearch"
-            type="search"
-            placeholder="Buscar por nombre, identificación o teléfono"
-            aria-label="Buscar paciente"
-            @input="schedulePatientSearch"
-          />
-        </label>
-        <StateMessage v-if="patientSearchLoading" kind="loading" message="Buscando pacientes..." />
-        <StateMessage v-else-if="patientSearchError" kind="error" :message="patientSearchError" />
-        <StateMessage v-else-if="patientSearch && patients.length === 0" kind="empty" message="No se encontraron pacientes." />
         <label v-if="formMode !== 'reschedule'">Paciente
-          <select v-model="form.patient_id" required aria-label="Paciente">
-            <option value="" disabled>Selecciona un paciente</option>
-            <option v-for="patient in patients" :key="patient.id" :value="String(patient.id)">{{ patientName(patient) }}</option>
-          </select>
+          <MainDropdown v-model="form.patient_id" placeholder="Selecciona un paciente" :options="patientOptions" required @change="onPatientChange" />
         </label>
         <label>Profesional
-          <select v-model="form.professional_id" required aria-label="Profesional" @change="onProfessionalChange">
-            <option value="" disabled>Selecciona un profesional</option>
-            <option v-for="professional in professionals" :key="professional.id" :value="String(professional.id)">
-              {{ professional.name }}
-            </option>
-          </select>
+          <MainDropdown v-model="form.professional_id" placeholder="Selecciona un profesional" :options="professionalOptions" required @change="onProfessionalChange" />
         </label>
         <label>Servicio
-          <select v-model="form.service_id" required aria-label="Servicio" @change="onServiceChange">
-            <option value="" disabled>Selecciona un servicio</option>
-            <option v-for="service in services" :key="service.id" :value="String(service.id)">
-              {{ service.name }} · {{ service.duration_minutes }} min
-            </option>
-          </select>
+          <MainDropdown v-model="form.service_id" placeholder="Selecciona un servicio" :options="serviceOptions" required @change="onServiceChange" />
         </label>
         <label>Fecha
           <MainDatePicker v-model="form.date" name="form.date" required show-time @update:model-value="onDateChange" />
@@ -51,6 +26,9 @@
             aria-label="Duración en minutos"
           />
         </label>
+        <StateMessage v-if="slotsError" kind="error" :message="slotsError" />
+        <StateMessage v-else-if="slotsLoading" kind="loading" message="Consultando horarios..." />
+        <StateMessage v-else-if="slotsRequested && slots.length === 0" kind="empty" message="No hay horarios disponibles para esta combinación." />
         <label v-if="formMode === 'reschedule'">Motivo de reprogramación
           <input v-model.trim="form.reason" maxlength="1000" aria-label="Motivo de reprogramación" />
         </label>
@@ -74,7 +52,9 @@ import { DateTime } from "luxon";
 import MainModal from "@/components/MainModal.vue";
 import StateMessage from "@/components/StateMessage.vue";
 import MainDatePicker from "@/components/MainDatePicker.vue";
+import MainDropdown from "@/components/MainDropdown.vue";
 import patientApi from "api/patient/index.js";
+import appointmentApi from "api/agenda/index.js";
 import { showErrorToast } from "api/errors.js";
 
 const TIME_ZONE = "America/Bogota";
@@ -109,7 +89,7 @@ const buildInitialForm = (mode, appointment) => {
 
 export default {
   name: "AgendaAppointmentForm",
-  components: { MainModal, StateMessage, MainDatePicker },
+  components: { MainModal, StateMessage, MainDatePicker, MainDropdown },
   props: {
     showModal: { type: Boolean, default: false },
     formMode: { type: String, default: "create" },
@@ -127,6 +107,9 @@ export default {
       patientSearchError: "",
       patientSearchTimer: null,
       patientSearchSequence: 0,
+      slotsLoading: false,
+      slotsRequested: false,
+      slotsError: "",
       formError: "",
       saving: false,
     };
@@ -136,6 +119,15 @@ export default {
       if (this.formMode === "edit") return "Editar cita";
       if (this.formMode === "reschedule") return "Reprogramar cita";
       return "Nueva cita";
+    },
+    patientOptions() {
+      return this.patients.map((p) => ({ label: this.patientName(p), value: String(p.id) }));
+    },
+    professionalOptions() {
+      return this.professionals.map((p) => ({ label: p.name, value: String(p.id) }));
+    },
+    serviceOptions() {
+      return this.services.map((s) => ({ label: `${s.name} · ${s.duration_minutes} min`, value: String(s.id) }));
     },
   },
   watch: {
@@ -156,6 +148,9 @@ export default {
       if (!patient) return "Paciente";
       if (typeof patient === "string") return patient;
       return patient.full_name || [patient.first_name, patient.last_name].filter(Boolean).join(" ") || patient.name || "Paciente";
+    },
+    onPatientChange() {
+      // paciente seleccionado via dropdown con filtro
     },
     schedulePatientSearch() {
       clearTimeout(this.patientSearchTimer);
@@ -187,14 +182,42 @@ export default {
       }
     },
     onProfessionalChange() {
-      // no-op
+      this.loadSlots(true);
     },
     onServiceChange() {
       const selectedService = this.services.find((s) => String(s.id) === String(this.form.service_id));
       this.form.duration_minutes = Number(selectedService?.duration_minutes) || null;
+      this.loadSlots(true);
     },
     onDateChange() {
-      // no-op
+      this.loadSlots(true);
+    },
+    async loadSlots(resetSelection = false) {
+      const requestSequence = ++this.slotsRequestSequence;
+      if (resetSelection) this.form.slotStart = "";
+      if (!this.form.professional_id || !this.form.service_id || !this.form.date) return;
+      this.slotsLoading = true;
+      this.slotsRequested = true;
+      this.slotsError = "";
+      try {
+        const date = this.form.date instanceof Date ? this.form.date.toISOString().slice(0, 10) : this.form.date;
+        const response = await appointmentApi.getAvailabilitySlots({
+          professional_id: this.form.professional_id,
+          service_id: this.form.service_id,
+          date,
+        });
+        if (requestSequence !== this.slotsRequestSequence) return;
+        this.slots = responseList(response);
+      } catch (error) {
+        if (requestSequence === this.slotsRequestSequence) {
+          this.slotsError = error.userMessage || error.response?.data?.message || "No fue posible consultar los horarios disponibles.";
+          showErrorToast(error, "No fue posible consultar los horarios disponibles.");
+        }
+      } finally {
+        if (requestSequence === this.slotsRequestSequence) {
+          this.slotsLoading = false;
+        }
+      }
     },
     emitSubmit() {
       const startsAt = DateTime.fromISO(this.form.date, { setZone: true }).toUTC().toISO();

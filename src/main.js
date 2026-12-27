@@ -4,6 +4,8 @@ import Aura from '@primeuix/themes/aura';
 import { definePreset } from "@primeuix/themes";
 import ToastService from "primevue/toastservice";
 import DatePicker from "primevue/datepicker";
+import Select from "primevue/select";
+import "primevue/select/style";
 import "primevue/datepicker/style";
 import App from "./App.vue";
 import { router } from "@/router/main";
@@ -39,6 +41,8 @@ app.use(PrimeVue, {
     license: process.env.VUE_APP_PRIME_UI_LICENSE || 'XD'
 });
 app.component("DatePicker", DatePicker);
+// eslint-disable-next-line vue/multi-word-component-names
+app.component("Select", Select);
 app.use(ToastService);
 app.use(router);
 app.mount("#app");

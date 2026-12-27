@@ -21,30 +21,13 @@
     <section class="agenda-filters" aria-label="Filtros de agenda">
       <div class="filters-intro"><span class="filter-icon" aria-hidden="true">☷</span><div><strong>Encuentra una cita</strong><small>Filtra tu agenda por detalle</small></div></div>
       <label><span>Profesional</span>
-        <select v-model="filters.professional_id" aria-label="Filtrar por profesional" @change="filtersChanged">
-          <option value="">Todos los profesionales</option>
-          <option v-for="professional in professionals" :key="professional.id" :value="String(professional.id)">
-            {{ professional.name }}
-          </option>
-        </select>
+        <MainDropdown v-model="filters.professional_id" placeholder="Todos los profesionales" :options="professionalFilterOptions" @change="filtersChanged" />
       </label>
       <label><span>Servicio</span>
-        <select v-model="filters.service_id" aria-label="Filtrar por servicio" @change="filtersChanged">
-          <option value="">Todos los servicios</option>
-          <option v-for="service in services" :key="service.id" :value="String(service.id)">
-            {{ service.name }}
-          </option>
-        </select>
+        <MainDropdown v-model="filters.service_id" placeholder="Todos los servicios" :options="serviceFilterOptions" @change="filtersChanged" />
       </label>
       <label><span>Estado</span>
-        <select v-model="filters.status" aria-label="Filtrar por estado" @change="filtersChanged">
-          <option value="">Todos los estados</option>
-          <option value="scheduled">Programada</option>
-          <option value="confirmed">Confirmada</option>
-          <option value="completed">Completada</option>
-          <option value="cancelled">Cancelada</option>
-          <option value="no_show">No asistió</option>
-        </select>
+        <MainDropdown v-model="filters.status" placeholder="Todos los estados" :options="statusFilterOptions" @change="filtersChanged" />
       </label>
     </section>
 
@@ -138,6 +121,7 @@ import StateMessage from "@/components/StateMessage.vue";
 import AgendaAppointmentForm from "@/views/ortho/components/AgendaAppointmentForm.vue";
 import AgendaAppointmentDetail from "@/views/ortho/components/AgendaAppointmentDetail.vue";
 import AgendaCancelAppointment from "@/views/ortho/components/AgendaCancelAppointment.vue";
+import MainDropdown from "@/components/MainDropdown.vue";
 import MainDatePicker from "@/components/MainDatePicker.vue";
 
 const TIME_ZONE = "America/Bogota";
@@ -150,6 +134,7 @@ export default {
     FullCalendar,
     StateMessage,
     MainDatePicker,
+    MainDropdown,
     AgendaAppointmentForm,
     AgendaAppointmentDetail,
     AgendaCancelAppointment,
@@ -235,6 +220,22 @@ export default {
         eventDrop: this.calendarEventDrop,
         eventClassNames: ({ event }) => [`status-${event.extendedProps.appointment?.status || "scheduled"}`],
       };
+    },
+    professionalFilterOptions() {
+      return [{ label: "Todos los profesionales", value: "" }, ...this.professionals.map((p) => ({ label: p.name, value: String(p.id) }))];
+    },
+    serviceFilterOptions() {
+      return [{ label: "Todos los servicios", value: "" }, ...this.services.map((s) => ({ label: s.name, value: String(s.id) }))];
+    },
+    statusFilterOptions() {
+      return [
+        { label: "Todos los estados", value: "" },
+        { label: "Programada", value: "scheduled" },
+        { label: "Confirmada", value: "confirmed" },
+        { label: "Completada", value: "completed" },
+        { label: "Cancelada", value: "cancelled" },
+        { label: "No asistió", value: "no_show" },
+      ];
     },
   },
   created() {

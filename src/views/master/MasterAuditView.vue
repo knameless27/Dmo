@@ -11,18 +11,8 @@
     <div class="filters">
       <input v-model.trim="filters.action" placeholder="Filtrar por acción (ej. business.status_changed)" @keyup.enter="load(1)" />
       <input v-model.trim="filters.actor_email" placeholder="Correo del actor…" @keyup.enter="load(1)" />
-      <select v-model="filters.scope" @change="load(1)">
-        <option value="">Todos los ámbitos</option>
-        <option value="platform">platform</option>
-        <option value="auth">auth</option>
-        <option value="tenant">tenant</option>
-      </select>
-      <select v-model="filters.result" @change="load(1)">
-        <option value="">Todos los resultados</option>
-        <option value="granted">granted</option>
-        <option value="denied">denied</option>
-        <option value="error">error</option>
-      </select>
+      <MainDropdown v-model="filters.scope" placeholder="Todos los ámbitos" :options="scopeOptions" @change="load(1)" />
+      <MainDropdown v-model="filters.result" placeholder="Todos los resultados" :options="resultOptions" @change="load(1)" />
       <button type="button" class="btn-secondary" @click="load(1)">Filtrar</button>
     </div>
 
@@ -58,10 +48,11 @@
 import masterApi from "api/master/index.js";
 import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
+import MainDropdown from "@/components/MainDropdown.vue";
 
 export default {
   name: "MasterAuditView",
-  components: { StateMessage },
+  components: { StateMessage, MainDropdown },
   data() {
     return {
       loading: true,
@@ -69,6 +60,18 @@ export default {
       events: [],
       filters: { action: "", actor_email: "", scope: "", result: "" },
       pagination: { current_page: 1, last_page: 1 },
+      scopeOptions: [
+        { label: "Todos los ámbitos", value: "" },
+        { label: "platform", value: "platform" },
+        { label: "auth", value: "auth" },
+        { label: "tenant", value: "tenant" },
+      ],
+      resultOptions: [
+        { label: "Todos los resultados", value: "" },
+        { label: "granted", value: "granted" },
+        { label: "denied", value: "denied" },
+        { label: "error", value: "error" },
+      ],
     };
   },
   async created() {
@@ -106,7 +109,6 @@ h1 { margin: 0.15rem 0; font-size: 1.65rem; }
 .muted { margin: 0; color: var(--color-text-muted); font-size: 0.88rem; }
 .filters { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .filters input { flex: 1 1 200px; min-height: 40px; padding: 0 0.7rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); }
-.filters select { min-height: 40px; padding: 0 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); }
 .btn-secondary { min-height: 40px; padding: 0 0.9rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font-weight: 600; cursor: pointer; }
 .panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1.1rem; }
 .table-wrap { overflow-x: auto; }
