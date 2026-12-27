@@ -27,7 +27,7 @@
       <form class="form" @submit.prevent="saveVisit">
         <label>Paciente<select v-model="form.patient_id" required><option value="" disabled>Selecciona un paciente</option><option v-for="p in patients" :key="p.id" :value="p.id">{{ p.name }} · {{ p.document }}</option></select></label>
         <label>Profesional<select v-model="form.professional_id" required><option value="" disabled>Selecciona un profesional</option><option v-for="p in professionals" :key="p.id" :value="p.id">{{ p.name }}</option></select></label>
-        <label>Fecha y hora<input v-model="form.encounter_date" type="datetime-local" required /></label>
+        <label>Fecha y hora<MainDatePicker v-model="form.encounter_date" name="encounter_date" required show-time /></label>
         <label>Motivo<textarea v-model.trim="form.reason" required maxlength="1000" /></label>
         <label>Notas clínicas<textarea v-model.trim="form.clinical_notes" rows="5" maxlength="10000" /></label>
         <fieldset><legend>Procedimientos realizados o planificados</legend><label v-for="procedure in procedures.filter(item => item.active)" :key="procedure.id" class="choice"><input v-model="form.procedure_ids" type="checkbox" :value="procedure.id" />{{ procedure.name }}</label></fieldset>
@@ -61,10 +61,11 @@ import MainModal from "@/components/MainModal.vue";
 import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 import SignaturePad from "@/components/SignaturePad.vue";
+import MainDatePicker from "@/components/MainDatePicker.vue";
 
 const newVisit = () => ({ id: "", patient_id: "", professional_id: "", encounter_date: new Date().toISOString().slice(0, 16), reason: "", status: "en_curso", clinical_notes: "", procedure_ids: [], procedure_fields: {}, treatment: "", medications: "" });
 export default {
-  components: { MainModal, StateMessage, SignaturePad },
+  components: { MainModal, StateMessage, SignaturePad, MainDatePicker },
   data() { return { patients: [], professionals: [], procedures: [], templates: [], encounters: [], signedConsents: [], loading: true, error: "", formError: "", query: "", patientFilter: "", statusFilter: "", formOpen: false, consentOpen: false, form: newVisit(), consent: this.newConsent(), activeVisit: null }; },
   computed: {
     filtered() {
@@ -94,7 +95,9 @@ export default {
     async saveVisit() {
       this.formError = "";
       if (!this.patients.some((item) => item.id === this.form.patient_id) || !this.professionals.some((item) => item.id === this.form.professional_id)) { this.formError = "Selecciona un paciente y profesional válidos."; return; }
-      await repo.save("encounters", this.form); this.formOpen = false; await this.load();
+      const payload = { ...this.form };
+      if (payload.encounter_date instanceof Date) payload.encounter_date = payload.encounter_date.toISOString().slice(0, 16);
+      await repo.save("encounters", payload); this.formOpen = false; await this.load();
     },
     async complete(visit) { await repo.save("encounters", { ...visit, status: "completado" }); await this.load(); },
     startConsent(visit) { this.activeVisit = visit; this.consent = this.newConsent(); this.formError = ""; this.consentOpen = true; },

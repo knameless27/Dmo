@@ -218,7 +218,7 @@
               </select>
             </label>
             <label>Expiración de membresía (opcional)
-              <input v-model="editMemberForm.expires_at" type="datetime-local" />
+              <MainDatePicker v-model="editMemberForm.expires_at" name="expires_at" show-time />
             </label>
           </div>
           <div class="actions">
@@ -238,10 +238,11 @@ import masterApi from "api/master/index.js";
 import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 import ReauthModal from "@/components/master/ReauthModal.vue";
+import MainDatePicker from "@/components/MainDatePicker.vue";
 
 export default {
   name: "MasterBusinessDetailView",
-  components: { StateMessage, ReauthModal },
+  components: { StateMessage, ReauthModal, MainDatePicker },
   data() {
     return {
       loading: true,
@@ -298,7 +299,9 @@ export default {
     async saveGeneral() {
       this.saving = true; this.error = ""; this.success = "";
       try {
-        const res = await masterApi.updateBusiness(this.id(), this.form);
+        const payload = { ...this.form };
+        if (payload.expires_at instanceof Date) payload.expires_at = payload.expires_at.toISOString().slice(0, 16);
+        const res = await masterApi.updateBusiness(this.id(), payload);
         this.business = res.data;
         this.form = { ...this.business };
         this.success = "Configuración guardada correctamente.";
@@ -410,7 +413,7 @@ export default {
         password: "",
         role: member.role,
         status: member.status,
-        expires_at: member.expires_at ? String(member.expires_at).slice(0, 16) : "",
+        expires_at: member.expires_at ? String(member.expires_at).slice(0, 16) : null,
       };
     },
     async saveEditMember() {
@@ -432,7 +435,7 @@ export default {
         await masterApi.updateMembership(this.id(), this.editingMember.id, {
           role: this.editMemberForm.role,
           status: this.editMemberForm.status,
-          expires_at: this.editMemberForm.expires_at || null,
+          expires_at: this.editMemberForm.expires_at instanceof Date ? this.editMemberForm.expires_at.toISOString().slice(0, 16) : (this.editMemberForm.expires_at || null),
         });
         const res = await masterApi.listMemberships(this.id());
         this.members = res.data || [];

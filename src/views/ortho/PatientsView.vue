@@ -55,7 +55,7 @@
           <label>Número identificación<input v-model="form.identification_number" required maxlength="50" /></label>
           <label>Teléfono<input v-model="form.phone" maxlength="30" /></label>
           <label>Email<input v-model="form.email" type="email" maxlength="255" /></label>
-          <label>Fecha de nacimiento<input v-model="form.birth_date" type="date" /></label>
+          <label>Fecha de nacimiento<MainDatePicker v-model="form.birth_date" name="birth_date" /></label>
           <label>Dirección<input v-model="form.address" maxlength="255" /></label>
         </div>
         <label>Notas administrativas<textarea v-model="form.administrative_notes" maxlength="5000"></textarea></label>
@@ -131,6 +131,7 @@ import MainModal from "@/components/MainModal.vue";
 import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 import LumiiBadge from "@/components/LumiiBadge.vue";
+import MainDatePicker from "@/components/MainDatePicker.vue";
 
 const emptyForm = () => ({
   first_name: "",
@@ -140,12 +141,12 @@ const emptyForm = () => ({
   phone: "",
   email: "",
   address: "",
-  birth_date: "",
+  birth_date: null,
   administrative_notes: "",
 });
 
 export default {
-  components: { MainModal, StateMessage, LumiiBadge },
+  components: { MainModal, StateMessage, LumiiBadge, MainDatePicker },
   data() {
     return {
       patients: [],
@@ -208,7 +209,7 @@ export default {
         phone: patient.phone || "",
         email: patient.email || "",
         address: patient.address || "",
-        birth_date: patient.birth_date ? String(patient.birth_date).slice(0, 10) : "",
+        birth_date: patient.birth_date ? String(patient.birth_date).slice(0, 10) : null,
         administrative_notes: patient.administrative_notes || "",
       };
       this.formError = "";
@@ -221,10 +222,12 @@ export default {
       this.saving = true;
       this.formError = "";
       try {
+        const payload = { ...this.form };
+        if (payload.birth_date instanceof Date) payload.birth_date = payload.birth_date.toISOString().slice(0, 10);
         if (this.editing) {
-          await patientApi.updatePatient(this.editing, this.form);
+          await patientApi.updatePatient(this.editing, payload);
         } else {
-          await patientApi.createPatient(this.form);
+          await patientApi.createPatient(payload);
         }
         this.formOpen = false;
         await this.loadPatients();

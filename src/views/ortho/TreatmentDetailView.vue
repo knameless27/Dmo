@@ -105,8 +105,8 @@
           <label>Nombre o tipo<input v-model.trim="editForm.name" required maxlength="150" /></label>
           <label>Descripción administrativa<textarea v-model.trim="editForm.description" maxlength="10000"></textarea></label>
           <div class="form-grid">
-            <label>Fecha de inicio<input v-model="editForm.start_date" type="date" required /></label>
-            <label>Fecha estimada de finalización<input v-model="editForm.estimated_end_date" type="date" /></label>
+            <label>Fecha de inicio<MainDatePicker v-model="editForm.start_date" name="start_date" required /></label>
+            <label>Fecha estimada de finalización<MainDatePicker v-model="editForm.estimated_end_date" name="estimated_end_date" /></label>
           </div>
           <label>Notas administrativas<textarea v-model.trim="editForm.notes" maxlength="10000"></textarea></label>
           <p v-if="formError" class="state error" role="alert">{{ formError }}</p>
@@ -128,7 +128,7 @@
               <option v-for="professional in professionals" :key="professional.id" :value="String(professional.id)">{{ professional.name }}</option>
             </select>
           </label>
-          <label>Fecha y hora<input v-model="controlForm.scheduled_at" type="datetime-local" required :disabled="Boolean(controlEditing?.appointment_id)" /></label>
+          <label>Fecha y hora<MainDatePicker v-model="controlForm.scheduled_at" name="scheduled_at" required show-time :disabled="Boolean(controlEditing?.appointment_id)" /></label>
           <p v-if="controlEditing?.appointment_id" class="muted">La fecha y el profesional de un control asociado se modifican desde Agenda.</p>
           <template v-if="!controlEditing">
             <label>Asociar cita existente
@@ -201,6 +201,7 @@ import professionalApi from "api/professional/index.js";
 import serviceApi from "api/service/index.js";
 import treatmentApi from "api/treatment/index.js";
 import MainModal from "@/components/MainModal.vue";
+import MainDatePicker from "@/components/MainDatePicker.vue";
 import { showErrorToast } from "api/errors.js";
 
 const TIME_ZONE = "America/Bogota";
@@ -219,7 +220,7 @@ const emptyControl = () => ({
 });
 
 export default {
-  components: { MainModal },
+  components: { MainModal, MainDatePicker },
   data() {
     return {
       treatment: {},

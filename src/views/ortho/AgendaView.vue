@@ -54,7 +54,7 @@
     <section class="agenda-mobile-day" aria-label="Citas del día">
       <div class="mobile-day-heading">
         <h2>{{ formatDayHeading(selectedDate) }}</h2>
-        <label>Elegir día<input v-model="selectedDate" type="date" aria-label="Elegir día de agenda" @change="loadDailyAppointments" /></label>
+        <label>Elegir día<MainDatePicker v-model="selectedDate" name="selectedDate" @update:model-value="loadDailyAppointments" /></label>
       </div>
       <StateMessage v-if="dailyLoading" kind="loading" message="Cargando citas..." />
       <StateMessage v-else-if="dailyError" kind="error" :message="dailyError" />
@@ -84,140 +84,40 @@
       <FullCalendar ref="calendar" :options="calendarOptions" />
     </section>
 
-    <MainModal :showModal="formOpen" :defaultButton="false" @close-modal="closeForm">
-      <div class="agenda-modal">
-        <h2>{{ formHeading }}</h2>
-        <form class="appointment-form" @submit.prevent="saveAppointment">
-          <label v-if="formMode !== 'reschedule'">Buscar paciente
-            <input
-              v-model="patientSearch"
-              type="search"
-              placeholder="Buscar por nombre, identificación o teléfono"
-              aria-label="Buscar paciente"
-              @input="schedulePatientSearch"
-            />
-          </label>
-          <StateMessage v-if="patientSearchLoading" kind="loading" message="Buscando pacientes..." />
-          <StateMessage v-else-if="patientSearchError" kind="error" :message="patientSearchError" />
-          <StateMessage v-else-if="patientSearch && patients.length === 0" kind="empty" message="No se encontraron pacientes." />
-          <label v-if="formMode !== 'reschedule'">Paciente
-            <select v-model="form.patient_id" required aria-label="Paciente">
-              <option value="" disabled>Selecciona un paciente</option>
-              <option v-for="patient in patients" :key="patient.id" :value="String(patient.id)">{{ patientName(patient) }}</option>
-            </select>
-          </label>
-          <label>Profesional
-            <select v-model="form.professional_id" required aria-label="Profesional" @change="loadSlots(true)">
-              <option value="" disabled>Selecciona un profesional</option>
-              <option v-for="professional in professionals" :key="professional.id" :value="String(professional.id)">
-                {{ professional.name }}
-              </option>
-            </select>
-          </label>
-          <label>Servicio
-            <select v-model="form.service_id" required aria-label="Servicio" @change="serviceChanged">
-              <option value="" disabled>Selecciona un servicio</option>
-              <option v-for="service in services" :key="service.id" :value="String(service.id)">
-                {{ service.name }} · {{ service.duration_minutes }} min
-              </option>
-            </select>
-          </label>
-          <label>Fecha
-            <input v-model="form.date" type="date" required aria-label="Fecha de la cita" @change="loadSlots(true)" />
-          </label>
-          <label>Horario disponible
-            <select v-model="form.slotStart" required aria-label="Horario disponible" :disabled="slotsLoading || !form.professional_id || !form.service_id || !form.date">
-              <option value="" disabled>{{ slotsLoading ? "Buscando horarios..." : "Selecciona un horario" }}</option>
-              <option v-for="slot in slots" :key="slot.starts_at" :value="slot.starts_at">
-                {{ slot.local_start }}–{{ slot.local_end }}
-              </option>
-            </select>
-          </label>
-          <label v-if="form.service_id">Duración (minutos)
-            <input
-              v-model.number="form.duration_minutes"
-              type="number"
-              min="1"
-              max="1440"
-              step="1"
-              required
-              aria-label="Duración en minutos"
-            />
-          </label>
-          <StateMessage v-if="slotsError" kind="error" :message="slotsError" />
-          <StateMessage v-else-if="slotsLoading" kind="loading" message="Consultando horarios..." />
-          <StateMessage v-else-if="slotsRequested && slots.length === 0" kind="empty" message="No hay horarios disponibles para esta combinación." />
-          <label v-if="formMode === 'reschedule'">Motivo de reprogramación
-            <input v-model.trim="form.reason" maxlength="1000" aria-label="Motivo de reprogramación" />
-          </label>
-          <label v-if="formMode !== 'reschedule'">Notas
-            <textarea v-model.trim="form.notes" maxlength="5000" aria-label="Notas de la cita"></textarea>
-          </label>
-          <p v-if="formError" class="agenda-error" role="alert">{{ formError }}</p>
-          <div class="modal-actions">
-            <button type="button" @click="closeForm">Cerrar</button>
-            <button class="primary" type="submit" :disabled="saving || !form.slotStart || slotsLoading">
-              {{ saving ? "Guardando..." : formMode === "reschedule" ? "Reprogramar cita" : "Guardar cita" }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </MainModal>
+    <AgendaAppointmentForm
+      :show-modal="formOpen"
+      :form-mode="formMode"
+      :initial-appointment="editingAppointment"
+      :professionals="professionals"
+      :services="services"
+      @close="closeForm"
+      @submit="handleAppointmentSubmit"
+    />
 
-    <MainModal :showModal="detailOpen" :defaultButton="false" @close-modal="detailOpen = false">
-      <div class="agenda-modal">
-        <h2>Detalle de la cita</h2>
-        <StateMessage v-if="detailLoading" kind="loading" message="Cargando detalle..." />
-        <StateMessage v-else-if="detailError" kind="error" :message="detailError" />
-        <template v-else-if="detail.id">
-          <p><strong>Paciente:</strong> {{ patientName(detail.patient) }}</p>
-          <p><strong>Profesional:</strong> {{ relationName(detail.professional) }}</p>
-          <p><strong>Servicio:</strong> {{ relationName(detail.service) }}</p>
-          <p><strong>Fecha:</strong> {{ formatDateTime(detail.starts_at) }}–{{ formatTime(detail.ends_at) }}</p>
-          <p><strong>Estado:</strong> <span class="status-pill" :class="`status-${detail.status}`">{{ statusLabel(detail.status) }}</span></p>
-          <p><strong>Notas:</strong> {{ detail.notes || "Sin notas" }}</p>
-          <p v-if="detail.reason"><strong>Motivo:</strong> {{ detail.reason }}</p>
-          <section v-if="detail.events?.length" class="appointment-history" aria-label="Historial de cambios">
-            <h3>Historial de cambios</h3>
-            <ol>
-              <li v-for="event in detail.events" :key="event.id">
-                <p>
-                  <strong>{{ eventLabel(event.event_type) }}</strong>
-                  <span> · {{ event.actor?.name || "Usuario del negocio" }}</span>
-                  <time :datetime="event.created_at"> · {{ formatDateTime(event.created_at) }}</time>
-                </p>
-                <ul v-if="eventChanges(event).length">
-                  <li v-for="change in eventChanges(event)" :key="change">{{ change }}</li>
-                </ul>
-                <p v-if="event.reason"><strong>Motivo:</strong> {{ event.reason }}</p>
-              </li>
-            </ol>
-          </section>
-          <div v-if="['scheduled', 'confirmed'].includes(detail.status)" class="detail-actions">
-            <button type="button" @click="openEdit(detail)">Editar</button>
-            <button type="button" @click="openReschedule(detail)">Reprogramar</button>
-            <button v-if="detail.status === 'scheduled'" type="button" @click="updateStatus('confirmed')">Confirmar</button>
-            <button v-if="detail.status === 'scheduled' || detail.status === 'confirmed'" type="button" @click="updateStatus('completed')">Completar</button>
-            <button v-if="detail.status === 'scheduled' || detail.status === 'confirmed'" type="button" @click="updateStatus('no_show')">No asistió</button>
-            <button type="button" class="danger" @click="openCancel">Cancelar cita</button>
-          </div>
-          <button type="button" @click="detailOpen = false">Cerrar</button>
-        </template>
-      </div>
-    </MainModal>
+    <AgendaAppointmentDetail
+      :show-modal="detailOpen"
+      :detail="detail"
+      :loading="detailLoading"
+      :error="detailError"
+      :patients="patients"
+      :professionals="professionals"
+      :services="services"
+      @close="detailOpen = false"
+      @edit="handleDetailEdit"
+      @reschedule="handleDetailReschedule"
+      @status="updateStatus"
+      @cancel="openCancel"
+    />
 
-    <MainModal :showModal="cancelOpen" :defaultButton="false" @close-modal="cancelOpen = false">
-      <div class="agenda-modal">
-        <h2>Cancelar cita</h2>
-        <p>Esta acción no se puede deshacer.</p>
-        <label>Motivo (opcional)<textarea v-model.trim="cancelReason" maxlength="1000" aria-label="Motivo de cancelación"></textarea></label>
-        <p v-if="cancelError" class="agenda-error" role="alert">{{ cancelError }}</p>
-        <div class="modal-actions">
-          <button type="button" @click="cancelOpen = false">Volver</button>
-          <button type="button" class="danger" :disabled="saving" @click="cancelAppointment">{{ saving ? "Cancelando..." : "Confirmar cancelación" }}</button>
-        </div>
-      </div>
-    </MainModal>
+    <AgendaCancelAppointment
+      :show-modal="cancelOpen"
+      :cancel-reason="cancelReason"
+      :cancel-error="cancelError"
+      :saving="saving"
+      @close="cancelOpen = false"
+      @confirm="cancelAppointment"
+      @update:cancel-reason="cancelReason = $event"
+    />
   </main>
 </template>
 
@@ -230,45 +130,40 @@ import luxonPlugin from "@fullcalendar/luxon3";
 import esLocale from "@fullcalendar/core/locales/es";
 import { DateTime } from "luxon";
 import appointmentApi from "api/agenda/index.js";
-import patientApi from "api/patient/index.js";
+import businessApi from "api/business/index.js";
 import professionalApi from "api/professional/index.js";
 import serviceApi from "api/service/index.js";
-import MainModal from "@/components/MainModal.vue";
 import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
+import AgendaAppointmentForm from "@/views/ortho/components/AgendaAppointmentForm.vue";
+import AgendaAppointmentDetail from "@/views/ortho/components/AgendaAppointmentDetail.vue";
+import AgendaCancelAppointment from "@/views/ortho/components/AgendaCancelAppointment.vue";
+import MainDatePicker from "@/components/MainDatePicker.vue";
 
 const TIME_ZONE = "America/Bogota";
-const emptyForm = () => ({
-  patient_id: "",
-  professional_id: "",
-  service_id: "",
-  duration_minutes: null,
-  date: DateTime.now().setZone(TIME_ZONE).toISODate(),
-  slotStart: "",
-  notes: "",
-  reason: "",
-});
-
 const responseList = (response) => response?.data?.data || response?.data || [];
 const responseItem = (response) => response?.data?.data || response?.data || response || {};
 
 export default {
   name: "AgendaView",
-  components: { FullCalendar, MainModal, StateMessage },
+  components: {
+    FullCalendar,
+    StateMessage,
+    MainDatePicker,
+    AgendaAppointmentForm,
+    AgendaAppointmentDetail,
+    AgendaCancelAppointment,
+  },
   data() {
     return {
       appointments: [],
       dailyAppointments: [],
       patients: [],
-      patientSearch: "",
-      patientSearchLoading: false,
-      patientSearchError: "",
-      patientSearchTimer: null,
-      patientSearchSequence: 0,
       professionals: [],
       services: [],
       filters: { professional_id: "", service_id: "", status: "" },
       selectedDate: DateTime.now().setZone(TIME_ZONE).toISODate(),
+      businessHours: null,
       loading: false,
       dailyLoading: false,
       dailyError: "",
@@ -280,14 +175,8 @@ export default {
       detailLoading: false,
       detailError: "",
       saving: false,
-      formError: "",
-      slotsError: "",
-      slotsLoading: false,
-      slotsRequested: false,
-      slotsRequestSequence: 0,
-      slots: [],
       formMode: "create",
-      form: emptyForm(),
+      editingAppointment: null,
       detail: {},
       cancelReason: "",
       cancelError: "",
@@ -297,12 +186,19 @@ export default {
     };
   },
   computed: {
-    formHeading() {
-      if (this.formMode === "edit") return "Editar cita";
-      if (this.formMode === "reschedule") return "Reprogramar cita";
-      return "Nueva cita";
-    },
     calendarOptions() {
+      const dayKey = ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"][new Date(this.selectedDate).getDay()];
+      const dayHours = this.businessHours?.[dayKey] || null;
+      const slotMinTime = (dayHours && dayHours.enabled && dayHours.open) ? dayHours.open : "06:00:00";
+      const slotMaxTime = (dayHours && dayHours.enabled && dayHours.close) ? dayHours.close : "22:00:00";
+      const weekdayNames = ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
+      const businessHours = this.businessHours ? Object.entries(this.businessHours)
+        .filter(([, h]) => h.enabled && h.open && h.close)
+        .map(([day, h]) => ({
+          daysOfWeek: [weekdayNames.indexOf(day)],
+          startTime: h.open,
+          endTime: h.close,
+        })) : [];
       return {
         plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin, luxonPlugin],
         timeZone: TIME_ZONE,
@@ -317,8 +213,9 @@ export default {
         slotLabelFormat: { hour: "numeric", minute: "2-digit", hour12: true },
         eventTimeFormat: { hour: "numeric", minute: "2-digit", hour12: true },
         allDaySlot: false,
-        slotMinTime: "06:00:00",
-        slotMaxTime: "22:00:00",
+        slotMinTime,
+        slotMaxTime,
+        businessHours,
         height: "100%",
         nowIndicator: true,
         navLinks: true,
@@ -342,11 +239,11 @@ export default {
   },
   created() {
     this.loadOptions();
+    this.loadBusinessSettings();
     this.loadDailyAppointments();
   },
   beforeUnmount() {
     clearTimeout(this.feedbackTimer);
-    clearTimeout(this.patientSearchTimer);
   },
   methods: {
     async loadOptions() {
@@ -361,6 +258,20 @@ export default {
       } catch (error) {
         this.optionsError = error.userMessage || error.response?.data?.message || "No fue posible cargar profesionales y servicios.";
         showErrorToast(error, "No fue posible cargar profesionales y servicios.");
+      }
+    },
+    async loadBusinessSettings() {
+      try {
+        const response = await businessApi.list();
+        const businesses = response.data?.data || response.data || [];
+        const businessId = localStorage.getItem("active_business_id");
+        const business = businesses.find(item => String(item.id) === String(businessId)) || businesses[0];
+        if (business) {
+          this.businessHours = business.business_hours || null;
+          this.selectedDate = DateTime.now().setZone(business.timezone || TIME_ZONE).toISODate();
+        }
+      } catch (error) {
+        this.businessHours = null;
       }
     },
     queryFilters() {
@@ -423,8 +334,13 @@ export default {
       this.loadDailyAppointments();
     },
     calendarDateClick(info) {
-      const date = DateTime.fromISO(info.dateStr, { zone: TIME_ZONE });
-      this.openCreate(date.toISODate());
+      const clicked = DateTime.fromISO(info.dateStr, { zone: TIME_ZONE });
+      const dayKey = ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"][clicked.weekday % 7];
+      const dayHours = this.businessHours?.[dayKey] || null;
+      if (!dayHours || !dayHours.enabled || !dayHours.open || !dayHours.close) return;
+      const clickedTime = clicked.toFormat("HH:mm");
+      if (clickedTime < dayHours.open || clickedTime >= dayHours.close) return;
+      this.openCreate(clicked.toISODate());
     },
     async calendarEventDrop(info) {
       const appointment = info.event.extendedProps.appointment;
@@ -447,173 +363,45 @@ export default {
     },
     openCreate(date = this.selectedDate) {
       this.formMode = "create";
-      this.form = { ...emptyForm(), date };
-      this.patientSearch = "";
-      this.slots = [];
-      this.slotsRequested = false;
-      this.formError = "";
+      const dayKey = ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"][new Date(date).getDay()];
+      const dayHours = this.businessHours?.[dayKey] || null;
+      const openTime = (dayHours && dayHours.enabled && dayHours.open) ? dayHours.open : "09:00";
+      const dateStr = typeof date === "string" ? date : date.toISODate();
+      this.editingAppointment = { starts_at: `${dateStr}T${openTime}` };
       this.formOpen = true;
-      this.searchPatients();
     },
     async openEdit(appointment) {
       this.detailOpen = false;
       this.formMode = "edit";
-      const item = appointment?.id ? appointment : {};
-      this.form = {
-        patient_id: String(item.patient_id || item.patient?.id || ""),
-        professional_id: String(item.professional_id || item.professional?.id || ""),
-        service_id: String(item.service_id || item.service?.id || ""),
-        duration_minutes: Number(item.duration_minutes) || null,
-        date: DateTime.fromISO(item.starts_at, { setZone: true }).setZone(TIME_ZONE).toISODate(),
-        slotStart: item.starts_at,
-        notes: item.notes || "",
-        reason: "",
-      };
-      this.detail = item;
-      this.patientSearch = item.patient ? this.patientName(item.patient) : "";
-      this.patients = item.patient ? [item.patient] : [];
-      this.formError = "";
+      this.editingAppointment = appointment;
       this.formOpen = true;
-      this.searchPatients();
-      await this.loadSlots();
-      this.keepCurrentSlot(item);
     },
     async openReschedule(appointment) {
       this.detailOpen = false;
-      const item = appointment?.id ? appointment : {};
       this.formMode = "reschedule";
-      this.form = {
-        patient_id: String(item.patient_id || item.patient?.id || ""),
-        professional_id: String(item.professional_id || item.professional?.id || ""),
-        service_id: String(item.service_id || item.service?.id || ""),
-        duration_minutes: Number(item.duration_minutes) || null,
-        date: DateTime.fromISO(item.starts_at, { setZone: true }).setZone(TIME_ZONE).toISODate(),
-        slotStart: "",
-        notes: item.notes || "",
-        reason: "",
-      };
-      this.detail = item;
-      this.formError = "";
+      this.editingAppointment = appointment;
       this.formOpen = true;
-      await this.loadSlots();
-    },
-    schedulePatientSearch() {
-      clearTimeout(this.patientSearchTimer);
-      this.patientSearchSequence += 1;
-      this.patientSearchTimer = setTimeout(() => this.searchPatients(), 250);
-    },
-    async searchPatients() {
-      const requestSequence = ++this.patientSearchSequence;
-      this.patientSearchLoading = true;
-      this.patientSearchError = "";
-      try {
-        const response = await patientApi.getPatients({
-          search: this.patientSearch.trim(),
-          per_page: 25,
-        });
-        if (requestSequence !== this.patientSearchSequence) return;
-        this.patients = responseList(response);
-        if (this.formMode === "edit" && this.detail.patient &&
-            !this.patients.some((patient) => String(patient.id) === String(this.detail.patient.id))) {
-          this.patients.unshift(this.detail.patient);
-        }
-      } catch (error) {
-        if (requestSequence === this.patientSearchSequence) {
-          this.patientSearchError = error.userMessage || error.response?.data?.message || "No fue posible buscar pacientes.";
-          showErrorToast(error, "No fue posible buscar pacientes.");
-        }
-      } finally {
-        if (requestSequence === this.patientSearchSequence) this.patientSearchLoading = false;
-      }
-    },
-    serviceChanged() {
-      const selectedService = this.services.find((service) => String(service.id) === String(this.form.service_id));
-      this.form.duration_minutes = Number(selectedService?.duration_minutes) || null;
-      this.loadSlots(true);
     },
     closeForm() {
       this.formOpen = false;
+      this.editingAppointment = null;
     },
-    async loadSlots(resetSelection = false) {
-      const requestSequence = ++this.slotsRequestSequence;
-      this.slots = [];
-      this.slotsLoading = false;
-      if (resetSelection) this.form.slotStart = "";
-      this.slotsError = "";
-      this.slotsRequested = false;
-      if (!this.form.professional_id || !this.form.service_id || !this.form.date) return;
-      this.slotsLoading = true;
-      this.slotsRequested = true;
-      try {
-        const response = await appointmentApi.getAvailabilitySlots({
-          professional_id: this.form.professional_id,
-          service_id: this.form.service_id,
-          date: this.form.date,
-        });
-        if (requestSequence !== this.slotsRequestSequence) return;
-        this.slots = responseList(response);
-        if (this.formMode === "edit") this.keepCurrentSlot(this.detail);
-      } catch (error) {
-        if (requestSequence === this.slotsRequestSequence) {
-          this.slotsError = error.userMessage || error.response?.data?.message || "No fue posible consultar los horarios disponibles.";
-          showErrorToast(error, "No fue posible consultar los horarios disponibles.");
-        }
-      } finally {
-        if (requestSequence === this.slotsRequestSequence) this.slotsLoading = false;
-      }
-    },
-    keepCurrentSlot(appointment) {
-      if (!appointment?.starts_at || this.slots.some((slot) => slot.starts_at === appointment.starts_at)) return;
-      const localStart = DateTime.fromISO(appointment.starts_at, { setZone: true }).setZone(TIME_ZONE);
-      const localEnd = DateTime.fromISO(appointment.ends_at, { setZone: true }).setZone(TIME_ZONE);
-      this.slots.unshift({
-        starts_at: appointment.starts_at,
-        ends_at: appointment.ends_at,
-        local_start: localStart.toFormat("HH:mm"),
-        local_end: localEnd.toFormat("HH:mm"),
-      });
-    },
-    async saveAppointment() {
-      const slot = this.slots.find((item) => item.starts_at === this.form.slotStart);
-      if (!slot) {
-        this.formError = "Selecciona un horario disponible.";
-        return;
-      }
+    async handleAppointmentSubmit(result) {
       this.saving = true;
-      this.formError = "";
-      const startsAt = DateTime.fromISO(slot.starts_at, { setZone: true }).toUTC().toISO();
-      const durationMinutes = Number(this.form.duration_minutes);
-      const hasDuration = Number.isFinite(durationMinutes) && durationMinutes > 0;
       try {
-        if (this.formMode === "reschedule") {
-          const payload = {
-            starts_at: startsAt,
-            professional_id: this.form.professional_id,
-            service_id: this.form.service_id,
-            reason: this.form.reason || undefined,
-          };
-          if (hasDuration) payload.duration_minutes = durationMinutes;
-          await appointmentApi.rescheduleAppointment(this.detail.id, payload);
+        if (result.mode === "reschedule") {
+          await appointmentApi.rescheduleAppointment(result.id, result.payload);
+        } else if (result.mode === "edit") {
+          await appointmentApi.updateAppointment(result.id, result.payload);
         } else {
-          const payload = {
-            patient_id: this.form.patient_id,
-            professional_id: this.form.professional_id,
-            service_id: this.form.service_id,
-            starts_at: startsAt,
-            notes: this.form.notes,
-          };
-          if (hasDuration) payload.duration_minutes = durationMinutes;
-          if (this.formMode === "edit") await appointmentApi.updateAppointment(this.detail.id, payload);
-          else await appointmentApi.createAppointment(payload);
+          await appointmentApi.createAppointment(result.payload);
         }
-        const savedMode = this.formMode;
-        this.selectedDate = this.form.date;
         this.closeForm();
-        this.showFeedback(savedMode === "reschedule" ? "Cita reprogramada correctamente." : savedMode === "edit" ? "Cambios guardados." : "Cita creada correctamente.");
+        this.showFeedback(result.mode === "reschedule" ? "Cita reprogramada correctamente." : result.mode === "edit" ? "Cambios guardados." : "Cita creada correctamente.");
         await this.reloadAppointments();
       } catch (error) {
-        this.formError = this.errorMessage(error, "No fue posible guardar la cita. Verifica que el horario esté disponible.");
-        showErrorToast(error, "No fue posible guardar la cita. Verifica que el horario esté disponible.");
+        this.showFeedback(this.errorMessage(error, "No fue posible guardar la cita."), true);
+        showErrorToast(error, "No fue posible guardar la cita.");
       } finally {
         this.saving = false;
       }
@@ -632,6 +420,14 @@ export default {
       } finally {
         this.detailLoading = false;
       }
+    },
+    handleDetailEdit(appointment) {
+      this.detailOpen = false;
+      this.openEdit(appointment);
+    },
+    handleDetailReschedule(appointment) {
+      this.detailOpen = false;
+      this.openReschedule(appointment);
     },
     async updateStatus(status) {
       this.saving = true;
@@ -652,11 +448,11 @@ export default {
       this.cancelError = "";
       this.cancelOpen = true;
     },
-    async cancelAppointment() {
+    async cancelAppointment(reason) {
       this.saving = true;
       this.cancelError = "";
       try {
-        await appointmentApi.cancelAppointment(this.detail.id, this.cancelReason);
+        await appointmentApi.cancelAppointment(this.detail.id, reason);
         this.detail = responseItem(await appointmentApi.getAppointment(this.detail.id));
         this.cancelOpen = false;
         this.showFeedback("La cita fue cancelada.");
@@ -832,33 +628,11 @@ export default {
 .filters-intro strong,.filters-intro small { display:block; }
 .filters-intro strong { color:#26473e; font-size:.86rem; }
 .filters-intro small { margin-top:.2rem; color:#8a9a95; font-size:.7rem; }
-.agenda-filters label,.appointment-form label,.mobile-day-heading label,.agenda-modal>label { display:grid; gap:.42rem; color:#62766f; font-size:.7rem; font-weight:700; letter-spacing:.015em; }
-.agenda-filters label>span { padding-left:.1rem; }
-.agenda-filters select,.appointment-form select,.appointment-form input,.appointment-form textarea,.mobile-day-heading input,.agenda-modal textarea { box-sizing:border-box; width:100%; min-height:2.8rem; padding:.65rem .8rem; border:1px solid #dfe9e4; border-radius:.72rem; outline:none; background:#fbfdfc; color:#28483e; font:inherit; font-size:.82rem; transition:border-color .15s,box-shadow .15s,background .15s; }
-.agenda-filters select:focus,.appointment-form select:focus,.appointment-form input:focus,.appointment-form textarea:focus,.mobile-day-heading input:focus,.agenda-modal textarea:focus { border-color:#6cb399; background:#fff; box-shadow:0 0 0 3px #e5f4ed; }
-.appointment-form textarea,.agenda-modal textarea { min-height:5rem; resize:vertical; }
 .agenda-mobile-day { display:none; }
 .calendar-panel { min-width:0; padding:1rem 1.1rem 1.2rem; overflow:hidden; border:1px solid var(--agenda-line); border-radius:1.2rem; background:#fff; color:var(--agenda-ink); box-shadow:0 12px 32px #18332e0d; }
 .agenda-feedback,.agenda-state,.agenda-error { margin:0; padding:.8rem 1rem; border:1px solid #d8ebe3; border-radius:.75rem; background:#eef8f3; color:#276b55; }
 .agenda-feedback-error,.agenda-error { border-color:#f1d8d8; background:#fff2f1; color:#a94343; }
 .calendar-error { margin-bottom:0; }
-.agenda-modal { width:100%; min-width:0; color:var(--agenda-ink); }
-.agenda-modal h2 { margin-top:0; color:var(--agenda-ink); }
-.appointment-history { margin-top:1rem; padding-top:.75rem; border-top:1px solid var(--agenda-line); }
-.appointment-history h3 { margin:0 0 .5rem; font-size:1rem; }
-.appointment-history ol,.appointment-history ul { display:grid; gap:.45rem; padding-left:1.25rem; }
-.appointment-history p { margin:.25rem 0; }
-.appointment-history time { color:#74857e; font-size:.85rem; }
-.appointment-form { display:grid; gap:.85rem; }
-.modal-actions,.detail-actions { display:flex; flex-wrap:wrap; gap:.6rem; justify-content:flex-end; margin-top:.5rem; }
-.modal-actions button,.detail-actions button,.agenda-modal>button { padding:.65rem .85rem; font-size:.95rem; }
-.danger { background:#fff0ee; color:#a94343; }
-.status-pill { display:inline-flex; align-items:center; width:fit-content; padding:.28rem .65rem; border-radius:2rem; background:#eef3f1; color:#657971; font-size:.74rem; font-weight:700; }
-.status-confirmed { background:#e8f5ec; color:#27835a; }
-.status-completed { background:#eaf2ff; color:#436fba; }
-.status-cancelled { background:#fff0ee; color:#bc5b57; }
-.status-no_show { background:#fff5e5; color:#a56d19; }
-.status-scheduled { background:#edf3ff; color:#5874b4; }
 :deep(.fc) { --fc-border-color:#e8efeb; --fc-page-bg-color:#fff; --fc-neutral-bg-color:#f8fbf9; --fc-today-bg-color:#f1f8f4; --fc-now-indicator-color:#dc765d; color:#354f47; font-family:inherit; font-size:.82rem; }
 :deep(.fc .fc-toolbar) { gap:.8rem; padding:.35rem .2rem 1rem; }
 :deep(.fc .fc-toolbar-title) { color:#21473d; font-size:1.2rem; font-weight:700; letter-spacing:-.025em; }
@@ -884,7 +658,7 @@ export default {
 :deep(.fc .fc-event.status-completed) { border-left-color:#6194cd; background:#eaf3ff; color:#3c669b; }
 :deep(.fc .fc-event.status-cancelled) { border-left-color:#d47770; background:#fff0ee; color:#a6534d; }
 :deep(.fc .fc-event.status-no_show) { border-left-color:#d59a3d; background:#fff5e3; color:#976720; }
-:deep(.fc .fc-event-main),:deep(.fc .fc-event-main-frame) { min-width:0; overflow:hidden; color:inherit; }
+:deep(.fc .fc-event-main),:deep(.fc .fc-event-main_frame) { min-width:0; overflow:hidden; color:inherit; }
 :deep(.fc .appointment-event-content) { display:grid; gap:3px; min-width:0; overflow:hidden; font-size:.78rem; line-height:1.16; white-space:normal; }
 :deep(.fc .appointment-event-name) { display:block; min-width:0; font-size:.84rem; font-weight:750; overflow-wrap:anywhere; }
 :deep(.fc .appointment-event-details) { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 .35rem; min-width:0; font-size:.74rem; line-height:1.16; overflow-wrap:anywhere; }
@@ -947,7 +721,6 @@ export default {
   .agenda-overview { gap:.45rem; }
   .overview-date strong { max-width:7.4rem; }
 }
-
 @media (min-width: 1101px) and (min-height: 700px) {
   .agenda-page {
     height: calc(100dvh - 64px);
@@ -959,7 +732,6 @@ export default {
   }
   .agenda-heading { padding: 0 .15rem; }
   .eyebrow { margin-bottom: .45rem; font-size: .6rem; }
-  .eyebrow-mark { width: 1.15rem; height: 1.15rem; }
   .agenda-heading h1 { font-size: 2.15rem; }
   .heading-subtitle { margin-top: .35rem; font-size: .82rem; }
   .primary { min-height: 2.65rem; padding: .6rem 1rem; font-size: .84rem; }

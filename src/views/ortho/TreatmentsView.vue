@@ -67,8 +67,8 @@
           <label>Nombre o tipo de tratamiento<input v-model.trim="form.name" required maxlength="150" /></label>
           <label>Descripción administrativa<textarea v-model.trim="form.description" maxlength="10000"></textarea></label>
           <div class="form-grid">
-            <label>Fecha de inicio<input v-model="form.start_date" type="date" required /></label>
-            <label>Fecha estimada de finalización<input v-model="form.estimated_end_date" type="date" /></label>
+            <label>Fecha de inicio<MainDatePicker v-model="form.start_date" name="start_date" required /></label>
+            <label>Fecha estimada de finalización<MainDatePicker v-model="form.estimated_end_date" name="estimated_end_date" /></label>
             <label>Costo administrativo<input v-model="form.cost" type="number" min="0" step="0.01" /></label>
           </div>
           <label>Notas administrativas<textarea v-model.trim="form.notes" maxlength="10000"></textarea></label>
@@ -91,6 +91,7 @@ import treatmentApi from "api/treatment/index.js";
 import MainModal from "@/components/MainModal.vue";
 import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
+import MainDatePicker from "@/components/MainDatePicker.vue";
 
 const responseList = (response) => {
   const data = response?.data?.data || response?.data || [];
@@ -103,13 +104,13 @@ const emptyForm = () => ({
   name: "",
   description: "",
   start_date: new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }),
-  estimated_end_date: "",
+  estimated_end_date: null,
   cost: "",
   notes: "",
 });
 
 export default {
-  components: { MainModal, StateMessage },
+  components: { MainModal, StateMessage, MainDatePicker },
   data() {
     return {
       treatments: [],
@@ -217,6 +218,8 @@ export default {
       payload.professional_id = Number(payload.professional_id);
       if (!payload.estimated_end_date) payload.estimated_end_date = null;
       if (payload.cost === "") delete payload.cost;
+      if (payload.start_date instanceof Date) payload.start_date = payload.start_date.toISOString().slice(0, 10);
+      if (payload.estimated_end_date instanceof Date) payload.estimated_end_date = payload.estimated_end_date.toISOString().slice(0, 10);
       try {
         const response = await treatmentApi.createTreatment(payload);
         const treatment = responseItem(response);

@@ -3,6 +3,8 @@ import PrimeVue from "primevue/config";
 import Aura from '@primeuix/themes/aura';
 import { definePreset } from "@primeuix/themes";
 import ToastService from "primevue/toastservice";
+import DatePicker from "primevue/datepicker";
+import "primevue/datepicker/style";
 import App from "./App.vue";
 import { router } from "@/router/main";
 import pinia from "core/pinia";
@@ -36,6 +38,7 @@ app.use(PrimeVue, {
     },
     license: process.env.VUE_APP_PRIME_UI_LICENSE || 'XD'
 });
+app.component("DatePicker", DatePicker);
 app.use(ToastService);
 app.use(router);
 app.mount("#app");
