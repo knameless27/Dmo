@@ -1,6 +1,6 @@
 <template>
   <main class="dashboard-page">
-    <header class="dashboard-intro"><div><p class="eyebrow">OPERACIÓN · HOY</p><h1>Buen día, equipo</h1><p>El pulso de la clínica y lo que requiere atención.</p></div><RouterLink class="schedule-link" to="/ortho/agenda">Abrir agenda <span aria-hidden="true">→</span></RouterLink></header>
+    <header class="dashboard-intro"><div><p class="eyebrow">OPERACIÓN · HOY</p><h1>Buen día, equipo</h1><p>El pulso de la clínica y lo que requiere atención.</p></div><RouterLink class="schedule-link" to="/ortho/agenda">Abrir agenda <LumiiIcon name="next" /></RouterLink></header>
     <StateMessage v-if="error" kind="error" :message="error" />
     <StateMessage v-else-if="loading" kind="loading" message="Cargando resumen de la clínica…" />
     <template v-else>

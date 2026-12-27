@@ -6,7 +6,7 @@
         <h1>Crear y provisionar clínica</h1>
         <p class="muted">Los campos marcados con * son obligatorios. Las credenciales PostgreSQL runtime se generan automáticamente en el servidor.</p>
       </div>
-      <RouterLink class="btn-secondary" to="/master/businesses">← Volver</RouterLink>
+      <RouterLink class="btn-secondary" to="/master/businesses"><LumiiIcon name="back" /> Volver</RouterLink>
     </header>
 
     <StateMessage v-if="error" kind="error" :message="error" />
@@ -71,7 +71,7 @@
 
       <div class="submit-bar">
         <RouterLink class="btn-secondary" to="/master/businesses">Cancelar</RouterLink>
-        <button type="submit" class="btn-primary" :disabled="saving">
+        <button type="submit" class="btn-primary" :disabled="saving"><LumiiIcon name="success" />
           {{ saving ? "Provisionando base y credenciales…" : "Crear y provisionar clínica" }}
         </button>
       </div>

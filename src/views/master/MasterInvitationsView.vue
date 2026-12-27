@@ -6,7 +6,7 @@
         <h1>Invitaciones globales</h1>
         <p class="muted">Consulta estados de invitaciones y emite invitaciones seguras (incluyendo business_owner).</p>
       </div>
-      <button type="button" class="btn-primary" @click="showForm = !showForm">{{ showForm ? 'Cerrar' : '+ Nueva invitación' }}</button>
+      <button type="button" class="btn-primary" @click="showForm = !showForm"><LumiiIcon :name="showForm ? 'close' : 'plus'" :label="showForm ? 'Cerrar formulario' : 'Nueva invitación'" /> {{ showForm ? 'Cerrar' : 'Nueva invitación' }}</button>
     </header>
 
     <StateMessage v-if="error" kind="error" :message="error" />
@@ -22,7 +22,7 @@
           <MainDropdown v-model="form.role" :options="roleOptions" />
         </label>
       </div>
-      <div class="actions"><button type="submit" class="btn-primary">Enviar invitación</button></div>
+      <div class="actions"><button type="submit" class="btn-primary"><LumiiIcon name="email" /> Enviar invitación</button></div>
     </form>
 
     <div class="filters">
@@ -42,7 +42,7 @@
             <td><span class="status-pill" :class="inv.status === 'accepted' ? 'ok' : inv.status === 'pending' ? 'warn' : 'fail'">{{ inv.status }}</span></td>
             <td>{{ formatDate(inv.expires_at) }}</td>
             <td>{{ inv.invited_by || inv.invited_by_email || '—' }}</td>
-            <td><button v-if="inv.status === 'pending'" type="button" class="btn-danger" @click="revoke(inv)">Revocar</button></td>
+            <td><button v-if="inv.status === 'pending'" type="button" class="btn-danger" @click="revoke(inv)"><LumiiIcon name="close" /> Revocar</button></td>
           </tr>
         </tbody>
       </table>

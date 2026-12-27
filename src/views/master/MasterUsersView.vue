@@ -6,7 +6,7 @@
         <h1>Usuarios y membresías</h1>
         <p class="muted">Distingue la identidad global del usuario, sus membresías por clínica y su rol dentro de cada clínica.</p>
       </div>
-      <button type="button" class="btn-primary" @click="showCreate = !showCreate">{{ showCreate ? 'Cerrar formulario' : '+ Crear usuario global' }}</button>
+      <button type="button" class="btn-primary" @click="showCreate = !showCreate"><LumiiIcon :name="showCreate ? 'close' : 'plus'" :label="showCreate ? 'Cerrar formulario' : 'Crear usuario global'" /> {{ showCreate ? 'Cerrar formulario' : 'Crear usuario global' }}</button>
     </header>
 
     <StateMessage v-if="error" kind="error" :message="error" />
@@ -38,8 +38,8 @@
         </label>
       </div>
       <div class="actions">
-        <button type="button" class="btn-secondary" @click="showCreate = false">Cancelar</button>
-        <button type="submit" class="btn-primary">Crear usuario</button>
+        <button type="button" class="btn-secondary" @click="showCreate = false"><LumiiIcon name="close" /> Cancelar</button>
+        <button type="submit" class="btn-primary"><LumiiIcon name="success" /> Crear usuario</button>
       </div>
     </form>
 
@@ -50,7 +50,7 @@
         <option value="true">Activos</option>
         <option value="false">Desactivados</option>
       </select>
-      <button type="button" class="btn-secondary" @click="load(1)">Buscar</button>
+      <button type="button" class="btn-secondary" @click="load(1)"><LumiiIcon name="search" /> Buscar</button>
     </div>
 
     <StateMessage v-if="loading" kind="loading" message="Cargando usuarios…" />

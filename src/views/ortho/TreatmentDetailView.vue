@@ -2,13 +2,13 @@
   <main class="treatment-detail-page">
     <header class="page-heading">
       <div>
-        <button class="back-link" type="button" @click="$router.push('/ortho/treatments')">← Tratamientos</button>
+        <button class="back-link" type="button" @click="$router.push('/ortho/treatments')"><LumiiIcon name="back" /> Tratamientos</button>
         <p class="eyebrow">LUMII Ortho</p>
         <h1>{{ treatment.name || "Detalle del tratamiento" }}</h1>
       </div>
       <div v-if="treatment.id" class="heading-actions">
         <span class="status-pill" :class="`status-${treatment.status}`">{{ treatmentStatusLabel(treatment.status) }}</span>
-        <button v-if="canEdit" type="button" @click="openEdit">Editar</button>
+        <button v-if="canEdit" type="button" @click="openEdit"><LumiiIcon name="edit" /> Editar</button>
       </div>
     </header>
 

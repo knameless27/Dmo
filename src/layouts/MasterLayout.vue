@@ -37,18 +37,19 @@
           <strong>{{ userLabel }}</strong>
           <small>{{ userEmail }}</small>
         </div>
-        <button type="button" class="logout-btn" @click="logout">Cerrar sesión</button>
+        <button type="button" class="logout-btn" @click="logout"><LumiiIcon name="logout" /> Cerrar sesión</button>
       </div>
     </aside>
 
     <div class="master-main">
       <header class="master-topbar">
-        <button type="button" class="mobile-menu-btn" @click="menuOpen = !menuOpen" aria-label="Menú">☰</button>
+        <button type="button" class="mobile-menu-btn" @click="menuOpen = !menuOpen" aria-label="Menú"><LumiiIcon name="menu" /></button>
         <div class="topbar-context">
           <strong>Panel maestro de plataforma</strong>
           <small>Sin acceso operativo automático a datos clínicos</small>
         </div>
         <label class="theme-control">
+          <LumiiIcon name="theme" />
           <select :value="themePreference" aria-label="Tema visual" @change="changeTheme">
             <option value="system">Sistema</option>
             <option value="light">Claro</option>
@@ -130,7 +131,7 @@ export default {
 .master-nav { display: flex; flex-direction: column; gap: 0.2rem; }
 .nav-label { margin: 0.85rem 0.6rem 0.3rem; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.14em; color: #819c99; }
 .master-nav a { display: flex; align-items: center; gap: 0.7rem; min-height: 40px; padding: 0 0.7rem; border-radius: var(--radius-md); color: #cfdddb; text-decoration: none; font-size: 0.85rem; }
-.master-nav a svg { width: 18px; height: 18px; color: #90c5bf; flex: none; }
+.master-nav a .lumii-icon { width: 18px; height: 18px; color: #90c5bf; flex: none; }
 .master-nav a:hover { background: #ffffff12; color: #fff; }
 .master-nav a.is-active { background: #ffffff1a; color: #a5ded6; box-shadow: inset 3px 0 #76c9bf; }
 .master-sidebar-footer { margin-top: auto; border-top: 1px solid #ffffff1a; padding: 0.9rem 0.4rem 0; display: grid; gap: 0.65rem; }

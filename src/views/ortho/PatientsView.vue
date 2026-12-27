@@ -5,7 +5,7 @@
         <p class="eyebrow">LUMII Ortho</p>
         <h1>Pacientes</h1>
       </div>
-      <button class="primary" type="button" @click="openCreate">Nuevo paciente</button>
+      <button class="primary" type="button" @click="openCreate"><LumiiIcon name="plus" label="Nuevo paciente" /> Nuevo paciente</button>
     </div>
 
     <section class="filters" aria-label="Filtros de pacientes">
@@ -33,8 +33,9 @@
         <span data-label="Contacto">{{ patient.phone || patient.email || "-" }}</span>
         <LumiiBadge data-label="Estado" :variant="patient.status ? 'success' : 'neutral'">{{ patient.status ? "Activo" : "Inactivo" }}</LumiiBadge>
         <div class="actions">
-          <button type="button" @click="openEdit(patient)">Editar</button>
+          <button type="button" @click="openEdit(patient)"><LumiiIcon name="edit" /> Editar</button>
           <button type="button" class="danger" @click="confirmStatus(patient)">
+            <LumiiIcon :name="patient.status ? 'close' : 'success'" :label="patient.status ? 'Desactivar' : 'Activar'" />
             {{ patient.status ? "Desactivar" : "Activar" }}
           </button>
         </div>
@@ -60,7 +61,7 @@
         </div>
         <label>Notas administrativas<textarea v-model="form.administrative_notes" maxlength="5000"></textarea></label>
         <p v-if="formError" class="state error">{{ formError }}</p>
-        <button class="primary" type="submit" :disabled="saving">{{ saving ? "Guardando..." : "Guardar" }}</button>
+        <button class="primary" type="submit" :disabled="saving"><LumiiIcon name="success" /> {{ saving ? "Guardando..." : "Guardar" }}</button>
       </form>
     </MainModal>
 

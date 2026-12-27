@@ -5,7 +5,7 @@
         <p class="eyebrow">LUMII Ortho</p>
         <h1>Servicios</h1>
       </div>
-      <button class="primary" type="button" @click="openCreate">Nuevo servicio</button>
+      <button class="primary" type="button" @click="openCreate"><LumiiIcon name="plus" label="Nuevo servicio" /> Nuevo servicio</button>
     </header>
 
     <section class="filters" aria-label="Filtros de servicios">
@@ -30,8 +30,9 @@
           </p>
         </div>
         <div class="actions">
-          <button type="button" @click="openEdit(service)">Editar</button>
+          <button type="button" @click="openEdit(service)"><LumiiIcon name="edit" /> Editar</button>
           <button type="button" class="danger" @click="confirmStatus(service)">
+            <LumiiIcon :name="service.status ? 'close' : 'success'" :label="service.status ? 'Desactivar' : 'Activar'" />
             {{ service.status ? "Desactivar" : "Activar" }}
           </button>
         </div>
@@ -52,8 +53,8 @@
         </label>
         <p v-if="formError" class="state error" role="alert">{{ formError }}</p>
         <div class="form-actions">
-          <button type="button" @click="closeForm">Cancelar</button>
-          <button class="primary" type="submit" :disabled="saving">{{ saving ? "Guardando..." : "Guardar servicio" }}</button>
+          <button type="button" @click="closeForm"><LumiiIcon name="close" /> Cancelar</button>
+          <button class="primary" type="submit" :disabled="saving"><LumiiIcon name="success" /> {{ saving ? "Guardando..." : "Guardar servicio" }}</button>
         </div>
       </form>
     </MainModal>

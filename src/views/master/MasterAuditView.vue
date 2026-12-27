@@ -13,7 +13,7 @@
       <input v-model.trim="filters.actor_email" placeholder="Correo del actor…" @keyup.enter="load(1)" />
       <MainDropdown v-model="filters.scope" placeholder="Todos los ámbitos" :options="scopeOptions" @change="load(1)" />
       <MainDropdown v-model="filters.result" placeholder="Todos los resultados" :options="resultOptions" @change="load(1)" />
-      <button type="button" class="btn-secondary" @click="load(1)">Filtrar</button>
+      <button type="button" class="btn-secondary" @click="load(1)"><LumiiIcon name="filter" /> Filtrar</button>
     </div>
 
     <StateMessage v-if="loading" kind="loading" message="Cargando eventos de auditoría…" />
@@ -36,9 +36,9 @@
         </tbody>
       </table>
       <div v-if="pagination.last_page > 1" class="pager">
-        <button type="button" :disabled="pagination.current_page <= 1" @click="load(pagination.current_page - 1)">Anterior</button>
+        <button type="button" :disabled="pagination.current_page <= 1" @click="load(pagination.current_page - 1)"><LumiiIcon name="back" /> Anterior</button>
         <span>Página {{ pagination.current_page }} de {{ pagination.last_page }}</span>
-        <button type="button" :disabled="pagination.current_page >= pagination.last_page" @click="load(pagination.current_page + 1)">Siguiente</button>
+        <button type="button" :disabled="pagination.current_page >= pagination.last_page" @click="load(pagination.current_page + 1)">Siguiente <LumiiIcon name="next" /></button>
       </div>
     </div>
   </section>

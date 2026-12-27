@@ -6,13 +6,13 @@
         <h1>Gestión de clínicas</h1>
         <p class="muted">Crea, consulta, configura y supervisa el ciclo de vida e infraestructura de cada clínica.</p>
       </div>
-      <RouterLink class="btn-primary" to="/master/businesses/new">+ Crear clínica</RouterLink>
+      <RouterLink class="btn-primary" to="/master/businesses/new"><LumiiIcon name="plus" label="Crear clínica" /> Crear clínica</RouterLink>
     </header>
 
     <div class="filters">
       <input v-model.trim="search" type="search" placeholder="Buscar por nombre, razón social, slug o correo…" @keyup.enter="load(1)" />
       <MainDropdown v-model="lifecycleStatus" placeholder="Todos los estados" :options="lifecycleStatusOptions" @change="load(1)" />
-      <button type="button" class="btn-secondary" @click="load(1)">Filtrar</button>
+      <button type="button" class="btn-secondary" @click="load(1)"><LumiiIcon name="filter" /> Filtrar</button>
     </div>
 
     <StateMessage v-if="loading" kind="loading" message="Cargando clínicas…" />
@@ -53,9 +53,9 @@
         </tbody>
       </table>
       <div v-if="pagination.last_page > 1" class="pager">
-        <button type="button" :disabled="pagination.current_page <= 1" @click="load(pagination.current_page - 1)">Anterior</button>
+        <button type="button" :disabled="pagination.current_page <= 1" @click="load(pagination.current_page - 1)"><LumiiIcon name="back" /> Anterior</button>
         <span>Página {{ pagination.current_page }} de {{ pagination.last_page }}</span>
-        <button type="button" :disabled="pagination.current_page >= pagination.last_page" @click="load(pagination.current_page + 1)">Siguiente</button>
+        <button type="button" :disabled="pagination.current_page >= pagination.last_page" @click="load(pagination.current_page + 1)">Siguiente <LumiiIcon name="next" /></button>
       </div>
     </div>
   </section>

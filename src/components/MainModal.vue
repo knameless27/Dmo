@@ -8,6 +8,8 @@
     <MainCard
       ref="dialog"
       class="modal"
+      :class="modalClass"
+      :style="{ width: modalWidth }"
       role="dialog"
       aria-modal="true"
       tabindex="-1"
@@ -55,7 +57,15 @@ export default {
     showCloseButton: {
       type: Boolean,
       default: false
-    }
+    },
+    modalClass: {
+      type: String,
+      default: "",
+    },
+    modalWidth: {
+      type: String,
+      default: "min(44rem, calc(100vw - 2rem))",
+    },
   },
   watch: {
     showModal(open) {
@@ -116,7 +126,7 @@ export default {
   display: block !important;
   flex: none;
   box-sizing: border-box;
-  width: min(44rem, calc(100vw - 2rem)) !important;
+  width: 100%;
   min-width: 0;
   max-height: calc(100dvh - 2rem);
   overflow: auto !important;

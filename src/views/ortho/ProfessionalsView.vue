@@ -5,7 +5,7 @@
         <p class="eyebrow">LUMII Ortho</p>
         <h1>Profesionales</h1>
       </div>
-      <button class="primary" type="button" @click="openCreate">Nuevo profesional</button>
+      <button class="primary" type="button" @click="openCreate"><LumiiIcon name="plus" label="Nuevo profesional" /> Nuevo profesional</button>
     </header>
 
     <section class="filters" aria-label="Filtros de profesionales">
@@ -33,8 +33,9 @@
           </p>
         </div>
         <div class="actions">
-          <button type="button" @click="openEdit(professional)">Editar</button>
+          <button type="button" @click="openEdit(professional)"><LumiiIcon name="edit" /> Editar</button>
           <button type="button" class="danger" @click="confirmStatus(professional)">
+            <LumiiIcon :name="professional.status ? 'close' : 'success'" :label="professional.status ? 'Desactivar' : 'Activar'" />
             {{ professional.status ? "Desactivar" : "Activar" }}
           </button>
         </div>
@@ -67,15 +68,15 @@
             </label>
             <label>Desde<input v-model="slot.start_time" type="time" :aria-label="`Inicio del horario ${index + 1}`" required /></label>
             <label>Hasta<input v-model="slot.end_time" type="time" :aria-label="`Fin del horario ${index + 1}`" required /></label>
-            <button type="button" class="danger" :aria-label="`Quitar horario ${index + 1}`" @click="removeAvailability(index)">Quitar</button>
+            <button type="button" class="danger" :aria-label="`Quitar horario ${index + 1}`" @click="removeAvailability(index)"><LumiiIcon name="delete" /> Quitar</button>
           </div>
-          <button type="button" @click="addAvailability">Agregar horario</button>
+          <button type="button" @click="addAvailability"><LumiiIcon name="plus" label="Agregar horario" /> Agregar horario</button>
         </fieldset>
 
         <p v-if="formError" class="state error" role="alert">{{ formError }}</p>
         <div class="form-actions">
-          <button type="button" @click="closeForm">Cancelar</button>
-          <button class="primary" type="submit" :disabled="saving">{{ saving ? "Guardando..." : "Guardar profesional" }}</button>
+          <button type="button" @click="closeForm"><LumiiIcon name="close" /> Cancelar</button>
+          <button class="primary" type="submit" :disabled="saving"><LumiiIcon name="success" /> {{ saving ? "Guardando..." : "Guardar profesional" }}</button>
         </div>
       </form>
     </MainModal>

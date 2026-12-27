@@ -50,7 +50,7 @@
       <section class="panel">
         <div class="panel-head">
           <h2>Actividad administrativa reciente</h2>
-          <RouterLink to="/master/audit">Ver auditoría completa →</RouterLink>
+          <RouterLink to="/master/audit">Ver auditoría completa <LumiiIcon name="next" /></RouterLink>
         </div>
         <p v-if="!recentActivity.length" class="empty">No hay eventos de auditoría registrados todavía.</p>
         <div v-else class="table-wrap">

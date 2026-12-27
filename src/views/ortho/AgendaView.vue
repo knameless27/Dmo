@@ -2,16 +2,16 @@
   <main class="agenda-page">
     <header class="agenda-heading">
       <div class="heading-copy">
-        <p class="eyebrow"><span class="eyebrow-mark">✦</span> LUMII ORTHO <span class="eyebrow-divider">/</span> ORGANIZACIÓN CLÍNICA</p>
+        <p class="eyebrow"><span class="eyebrow-mark"><LumiiIcon name="activity" /></span> LUMII ORTHO <span class="eyebrow-divider">/</span> ORGANIZACIÓN CLÍNICA</p>
         <h1>Tu agenda, <span>en armonía.</span></h1>
         <p class="heading-subtitle">Cada encuentro importa. Ten tu día bajo control.</p>
       </div>
-      <button class="primary create-appointment" type="button" @click="openCreate()"><span aria-hidden="true">＋</span> Nueva cita</button>
+      <button class="primary create-appointment" type="button" @click="openCreate()"><LumiiIcon name="plus" label="Nueva cita" /> Nueva cita</button>
     </header>
 
     <section class="agenda-overview" aria-label="Resumen del día">
       <div class="overview-date">
-        <span class="date-icon" aria-hidden="true">◷</span>
+        <span class="date-icon" aria-hidden="true"><LumiiIcon name="clock" /></span>
         <div><span>AGENDA DEL DÍA</span><strong>{{ formatDayHeading(selectedDate) }}</strong></div>
       </div>
       <div class="overview-stat"><strong>{{ dailyAppointments.length }}</strong><span>{{ dailyAppointments.length === 1 ? 'cita' : 'citas' }}</span></div>
@@ -19,7 +19,7 @@
     </section>
 
     <section class="agenda-filters" aria-label="Filtros de agenda">
-      <div class="filters-intro"><span class="filter-icon" aria-hidden="true">☷</span><div><strong>Encuentra una cita</strong><small>Filtra tu agenda por detalle</small></div></div>
+      <div class="filters-intro"><span class="filter-icon" aria-hidden="true"><LumiiIcon name="filter" /></span><div><strong>Encuentra una cita</strong><small>Filtra tu agenda por detalle</small></div></div>
       <label><span>Profesional</span>
         <MainDropdown v-model="filters.professional_ids" placeholder="Todos los profesionales" :options="professionalFilterOptions" multiple show-clear @update:model-value="filtersChanged" />
       </label>
@@ -87,11 +87,15 @@
       :patients="patients"
       :professionals="professionals"
       :services="services"
+      :patient-appointments="patientAppointmentHistory"
+      :patient-history-loading="patientHistoryLoading"
+      :patient-history-error="patientHistoryError"
       @close="detailOpen = false"
       @edit="handleDetailEdit"
       @reschedule="handleDetailReschedule"
       @status="updateStatus"
       @cancel="openCancel"
+      @select-appointment="selectHistoryAppointment"
     />
 
     <AgendaCancelAppointment
@@ -162,6 +166,10 @@ export default {
       cancelOpen: false,
       detailLoading: false,
       detailError: "",
+      patientAppointmentHistory: [],
+      patientHistoryLoading: false,
+      patientHistoryError: "",
+      detailRequestSequence: 0,
       saving: false,
       formMode: "create",
       editingAppointment: null,
@@ -507,19 +515,56 @@ export default {
         this.saving = false;
       }
     },
-    async openDetail(appointment) {
+    async openDetail(appointment, loadPatientHistory = true) {
+      if (!appointment?.id) return;
+      const requestSequence = ++this.detailRequestSequence;
       this.detailOpen = true;
       this.detailLoading = true;
       this.detailError = "";
       this.detail = appointment || {};
+      const patientId = appointment.patient?.id || appointment.patient_id;
+      if (loadPatientHistory) {
+        this.patientAppointmentHistory = [];
+        this.patientHistoryError = "";
+        this.patientHistoryLoading = Boolean(patientId);
+      }
+      const historyPromise = loadPatientHistory && patientId
+        ? appointmentApi.getAppointments({ patient_id: patientId, per_page: 100 })
+          .then((response) => responseList(response))
+          .catch((error) => {
+            if (requestSequence === this.detailRequestSequence) {
+              this.patientHistoryError = this.errorMessage(error, "No fue posible cargar el historial de citas.");
+            }
+            return [];
+          })
+        : Promise.resolve(this.patientAppointmentHistory);
       try {
         const response = await appointmentApi.getAppointment(appointment.id);
+        if (requestSequence !== this.detailRequestSequence) return;
         this.detail = responseItem(response);
+        if (loadPatientHistory) this.patientAppointmentHistory = await historyPromise;
       } catch (error) {
+        if (requestSequence !== this.detailRequestSequence) return;
         this.detailError = this.errorMessage(error, "No fue posible cargar el detalle de la cita.");
         showErrorToast(error, "No fue posible cargar el detalle de la cita.");
       } finally {
-        this.detailLoading = false;
+        if (requestSequence === this.detailRequestSequence) {
+          this.detailLoading = false;
+          if (loadPatientHistory) this.patientHistoryLoading = false;
+        }
+      }
+    },
+    selectHistoryAppointment(appointment) {
+      this.openDetail(appointment, false);
+    },
+    async refreshPatientHistory() {
+      const patientId = this.detail.patient?.id || this.detail.patient_id;
+      if (!patientId) return;
+      try {
+        const response = await appointmentApi.getAppointments({ patient_id: patientId, per_page: 100 });
+        this.patientAppointmentHistory = responseList(response);
+      } catch (error) {
+        this.patientHistoryError = this.errorMessage(error, "No fue posible actualizar el historial de citas.");
       }
     },
     handleDetailEdit(appointment) {
@@ -535,6 +580,7 @@ export default {
       try {
         await appointmentApi.changeAppointmentStatus(this.detail.id, status);
         this.detail = responseItem(await appointmentApi.getAppointment(this.detail.id));
+        await this.refreshPatientHistory();
         this.showSuccessToast(`Estado actualizado: ${this.statusLabel(status).toLowerCase()}.`);
         await this.reloadAppointments();
       } catch (error) {
@@ -554,6 +600,7 @@ export default {
       try {
         await appointmentApi.cancelAppointment(this.detail.id, reason);
         this.detail = responseItem(await appointmentApi.getAppointment(this.detail.id));
+        await this.refreshPatientHistory();
         this.cancelOpen = false;
         this.showSuccessToast("La cita fue cancelada.");
         await this.reloadAppointments();

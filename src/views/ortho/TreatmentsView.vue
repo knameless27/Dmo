@@ -5,7 +5,7 @@
         <p class="eyebrow">LUMII Ortho</p>
         <h1>Tratamientos</h1>
       </div>
-      <button class="primary" type="button" @click="openCreate">Nuevo tratamiento</button>
+      <button class="primary" type="button" @click="openCreate"><LumiiIcon name="plus" label="Nuevo tratamiento" /> Nuevo tratamiento</button>
     </header>
 
     <section class="filters" aria-label="Filtros de tratamientos">
@@ -66,8 +66,8 @@
           <p v-if="optionsError" class="state error" role="alert">{{ optionsError }}</p>
           <p v-if="formError" class="state error" role="alert">{{ formError }}</p>
           <div class="form-actions">
-            <button type="button" @click="closeForm">Cancelar</button>
-            <button class="primary" type="submit" :disabled="saving || !optionsReady">{{ saving ? "Guardando..." : "Crear tratamiento" }}</button>
+            <button type="button" @click="closeForm"><LumiiIcon name="close" /> Cancelar</button>
+            <button class="primary" type="submit" :disabled="saving || !optionsReady"><LumiiIcon name="success" /> {{ saving ? "Guardando..." : "Crear tratamiento" }}</button>
           </div>
         </form>
       </div>

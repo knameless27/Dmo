@@ -10,10 +10,10 @@
         </p>
       </div>
       <div class="head-actions" v-if="business">
-        <button v-if="business.lifecycle_status === 'active'" type="button" class="btn-danger" @click="requestStatusChange('suspended')">Suspender clínica</button>
-        <button v-else-if="business.lifecycle_status === 'suspended'" type="button" class="btn-primary" @click="requestStatusChange('active')">Reactivar clínica</button>
-        <button v-else-if="business.lifecycle_status === 'provision_failed'" type="button" class="btn-primary" @click="requestRetryProvision">Reintentar provisionamiento</button>
-        <RouterLink class="btn-secondary" to="/master/businesses">← Listado</RouterLink>
+        <button v-if="business.lifecycle_status === 'active'" type="button" class="btn-danger" @click="requestStatusChange('suspended')"><LumiiIcon name="close" /> Suspender clínica</button>
+        <button v-else-if="business.lifecycle_status === 'suspended'" type="button" class="btn-primary" @click="requestStatusChange('active')"><LumiiIcon name="success" /> Reactivar clínica</button>
+        <button v-else-if="business.lifecycle_status === 'provision_failed'" type="button" class="btn-primary" @click="requestRetryProvision"><LumiiIcon name="activity" /> Reintentar provisionamiento</button>
+        <RouterLink class="btn-secondary" to="/master/businesses"><LumiiIcon name="back" /> Listado</RouterLink>
       </div>
     </header>
 
@@ -44,7 +44,7 @@
           <label>Zona horaria *<input v-model.trim="form.timezone" required /></label>
           <label>Moneda *<select v-model="form.currency"><option v-for="c in ['COP','MXN','PEN','CLP','ARS','USD']" :key="c">{{ c }}</option></select></label>
         </div>
-        <div class="actions"><button type="submit" class="btn-primary" :disabled="saving">{{ saving ? 'Guardando…' : 'Guardar cambios' }}</button></div>
+        <div class="actions"><button type="submit" class="btn-primary" :disabled="saving"><LumiiIcon name="success" /> {{ saving ? 'Guardando…' : 'Guardar cambios' }}</button></div>
       </form>
 
       <!-- Dominios -->

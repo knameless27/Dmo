@@ -1,24 +1,146 @@
 <template>
-  <svg :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path v-for="(path,index) in paths[name] || paths.activity" :key="index" :d="path" />
-  </svg>
+  <span
+    class="lumii-icon"
+    :class="{ 'has-tooltip': tooltipLabel }"
+    :data-tooltip="tooltipLabel"
+    :style="{ '--lumii-icon-size': `${size}px` }"
+    aria-hidden="true"
+  >
+    <i class="pi" :class="iconClass" aria-hidden="true"></i>
+  </span>
 </template>
+
 <script>
-const paths = {
-  dashboard:["M3 3h8v8H3z","M14 3h7v5h-7z","M14 11h7v10h-7z","M3 14h8v7H3z"],
-  calendar:["M4 5h16v16H4z","M8 3v4","M16 3v4","M4 10h16","M8 14h2","M14 14h2"],
-  patients:["M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2","M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8","M20 8v6","M17 11h6"],
-  encounter:["M12 5v14","M5 12h14","M4 4h16v16H4z"],
-  treatment:["M6 3h12","M7 3v5l-3 11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2L17 8V3","M7 8h10","M8 14h8"],
-  people:["M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2","M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8","M20 8v6","M17 11h6"],
-  services:["M12 3 21 12 12 21 3 12 12 3z","M9 12h6","M12 9v6"],
-  procedure:["M8 3h8v4H8z","M6 7h12v14H6z","M9 11h6","M9 15h6"],
-  consent:["M6 3h9l4 4v14H6z","M15 3v5h4","M9 12h7","M9 16h7"],
-  home:["M3 11 12 4l9 7","M5 10v10h14V10","M9 20v-6h6v6"],
-  search:["M20 20l-4.5-4.5","M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z"],
-  more:["M5 12h.01","M12 12h.01","M19 12h.01"],
-  settings:["M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z","M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.5-1h-.3l-.2.1-3.1-1.8.1-.2a1.7 1.7 0 0 0-.2-1.8l-.1-.2v-3.6l.2-.1a1.7 1.7 0 0 0 1-1.5v-.3l-.1-.2 1.8-3.1.2.1a1.7 1.7 0 0 0 1.8-.2l.2-.1h3.6l.1.2a1.7 1.7 0 0 0 1.5 1h.3l.2-.1 3.1 1.8-.1.2a1.7 1.7 0 0 0 .2 1.8l.1.2v3.6z"],
-  activity:["M3 12h4l3-8 4 16 3-8h4"],
+const icons = {
+  dashboard: ["pi-th-large", "Panel de control"],
+  calendar: ["pi-calendar", "Calendario"],
+  patients: ["pi-users", "Pacientes"],
+  encounter: ["pi-file-edit", "Visita clínica"],
+  treatment: ["pi-briefcase", "Tratamiento"],
+  people: ["pi-user", "Profesionales"],
+  services: ["pi-wrench", "Servicios"],
+  procedure: ["pi-file", "Procedimiento"],
+  consent: ["pi-check-square", "Consentimiento"],
+  home: ["pi-home", "Inicio"],
+  search: ["pi-search", "Buscar"],
+  more: ["pi-ellipsis-h", "Más opciones"],
+  settings: ["pi-cog", "Configuración"],
+  theme: ["pi-palette", "Tema visual"],
+  activity: ["pi-bolt", "Actividad"],
+  plus: ["pi-plus", "Agregar"],
+  close: ["pi-times", "Cerrar"],
+  edit: ["pi-pencil", "Editar"],
+  delete: ["pi-trash", "Eliminar"],
+  view: ["pi-eye", "Ver detalles"],
+  filter: ["pi-filter", "Filtrar"],
+  clock: ["pi-clock", "Horario"],
+  list: ["pi-list", "Lista"],
+  print: ["pi-print", "Imprimir"],
+  download: ["pi-download", "Descargar"],
+  upload: ["pi-upload", "Subir archivo"],
+  warning: ["pi-exclamation-triangle", "Advertencia"],
+  info: ["pi-info-circle", "Información"],
+  success: ["pi-check-circle", "Correcto"],
+  building: ["pi-building", "Clínica"],
+  logout: ["pi-sign-out", "Cerrar sesión"],
+  menu: ["pi-bars", "Menú"],
+  back: ["pi-arrow-left", "Volver"],
+  next: ["pi-arrow-right", "Continuar"],
+  chevron: ["pi-chevron-down", "Abrir opciones"],
+  "chevron-left": ["pi-chevron-left", "Contraer navegación"],
+  "chevron-right": ["pi-chevron-right", "Expandir navegación"],
+  notifications: ["pi-bell", "Notificaciones"],
+  globe: ["pi-globe", "Idioma y región"],
+  email: ["pi-envelope", "Correo electrónico"],
+  phone: ["pi-phone", "Teléfono"],
+  lock: ["pi-lock", "Seguridad"],
 };
-export default { props:{name:{type:String,required:true},size:{type:Number,default:18}}, data(){return{paths}} };
+
+export default {
+  name: "LumiiIcon",
+  props: {
+    name: { type: String, required: true },
+    size: { type: Number, default: 18 },
+    label: { type: String, default: "" },
+  },
+  computed: {
+    iconClass() {
+      return icons[this.name]?.[0] || icons.activity[0];
+    },
+    tooltipLabel() {
+      return this.label || icons[this.name]?.[1] || "Icono";
+    },
+  },
+  data() {
+    return { icons };
+  },
+};
 </script>
+
+<style scoped>
+.lumii-icon {
+  position: relative;
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: 1.15em;
+  height: 1.15em;
+  place-items: center;
+  line-height: 1;
+}
+
+.lumii-icon > .pi {
+  font-size: var(--lumii-icon-size, 1em);
+  line-height: 1;
+}
+
+.has-tooltip::after {
+  position: absolute;
+  z-index: 1000;
+  left: 50%;
+  bottom: calc(100% + 0.55rem);
+  width: max-content;
+  max-width: min(16rem, 75vw);
+  padding: 0.42rem 0.62rem;
+  border: 1px solid #ffffff24;
+  border-radius: 0.55rem;
+  background: #173d36;
+  box-shadow: 0 8px 22px #0d2e2630;
+  color: #fff;
+  content: attr(data-tooltip);
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.2;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 0.2rem);
+  transition: opacity 130ms ease, transform 130ms ease;
+  white-space: nowrap;
+}
+
+.has-tooltip::before {
+  position: absolute;
+  z-index: 1000;
+  left: 50%;
+  bottom: calc(100% + 0.23rem);
+  border: 0.34rem solid transparent;
+  border-top-color: #173d36;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 0.2rem);
+  transition: opacity 130ms ease, transform 130ms ease;
+}
+
+.has-tooltip:hover::before,
+.has-tooltip:focus-visible::before {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.has-tooltip:hover::after,
+.has-tooltip:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+</style>

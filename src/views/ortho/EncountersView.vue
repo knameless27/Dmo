@@ -2,7 +2,7 @@
   <main class="clinical-page">
     <header class="page-heading">
       <div><p class="eyebrow">Módulo clínico</p><h1>Visitas clínicas</h1><p>Encuentros independientes de la agenda, con historial por paciente.</p></div>
-      <button class="primary" @click="openCreate">Nueva visita</button>
+      <button class="primary" @click="openCreate"><LumiiIcon name="plus" label="Nueva visita" /> Nueva visita</button>
     </header>
     <StateMessage kind="success" message="Modo demostración: los datos se guardan localmente y no se envían al backend." />
     <div class="filters"><label>Buscar<input v-model="query" type="search" placeholder="Paciente, motivo o profesional" /></label><label>Paciente<select v-model="patientFilter"><option value="">Todos los pacientes</option><option v-for="p in patients" :key="p.id" :value="p.id">{{ p.name }}</option></select></label><label>Estado<select v-model="statusFilter"><option value="">Todos</option><option value="programado">Programado</option><option value="en_curso">En curso</option><option value="completado">Completado</option><option value="cancelado">Cancelado</option><option value="no_se_presento">No se presentó</option></select></label></div>
@@ -17,7 +17,7 @@
         <p v-if="visit.treatment"><strong>Tratamiento asociado:</strong> {{ visit.treatment }}</p>
         <p v-if="visit.medications"><strong>Medicamentos:</strong> {{ visit.medications }}</p>
         <p class="notes">{{ visit.clinical_notes || 'Sin notas clínicas.' }}</p>
-        <div class="actions"><button @click="edit(visit)">Editar</button><button @click="startConsent(visit)">Nuevo consentimiento</button><button class="danger" :disabled="visit.status === 'completado'" @click="complete(visit)">Completar visita</button></div>
+        <div class="actions"><button @click="edit(visit)"><LumiiIcon name="edit" /> Editar</button><button @click="startConsent(visit)"><LumiiIcon name="consent" /> Nuevo consentimiento</button><button class="danger" :disabled="visit.status === 'completado'" @click="complete(visit)"><LumiiIcon name="success" /> Completar visita</button></div>
         <div v-if="consentsFor(visit.id).length" class="consent-list"><strong>Consentimientos de esta visita</strong><span v-for="consent in consentsFor(visit.id)" :key="consent.id">{{ consent.template_name }} · {{ consent.status }} · {{ formatDate(consent.signed_at) }}</span></div>
       </article>
     </section>
@@ -35,7 +35,7 @@
         <label>Medicamentos relacionados<textarea v-model.trim="form.medications" placeholder="Nombre, dosis indicada y observaciones" maxlength="2000" /></label>
         <label>Estado<select v-model="form.status"><option value="programado">Programado</option><option value="en_curso">En curso</option><option value="completado">Completado</option><option value="cancelado">Cancelado</option><option value="no_se_presento">No se presentó</option></select></label>
         <StateMessage v-if="formError" kind="error" :message="formError" />
-        <div class="actions"><button type="button" @click="formOpen = false">Cancelar</button><button class="primary" type="submit">Guardar visita</button></div>
+        <div class="actions"><button type="button" @click="formOpen = false"><LumiiIcon name="close" /> Cancelar</button><button class="primary" type="submit"><LumiiIcon name="success" /> Guardar visita</button></div>
       </form>
     </MainModal>
 
