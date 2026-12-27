@@ -139,6 +139,7 @@ export default {
   components: { MainModal, StateMessage, MainDropdown },
   data() {
     return {
+      days,
       professionals: [],
       services: [],
       search: "",

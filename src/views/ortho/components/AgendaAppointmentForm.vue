@@ -26,9 +26,6 @@
             aria-label="Duración en minutos"
           />
         </label>
-        <StateMessage v-if="slotsError" kind="error" :message="slotsError" />
-        <StateMessage v-else-if="slotsLoading" kind="loading" message="Consultando horarios..." />
-        <StateMessage v-else-if="slotsRequested && slots.length === 0" kind="empty" message="No hay horarios disponibles para esta combinación." />
         <label v-if="formMode === 'reschedule'">Motivo de reprogramación
           <input v-model.trim="form.reason" maxlength="1000" aria-label="Motivo de reprogramación" />
         </label>
@@ -50,7 +47,6 @@
 <script>
 import { DateTime } from "luxon";
 import MainModal from "@/components/MainModal.vue";
-import StateMessage from "@/components/StateMessage.vue";
 import MainDatePicker from "@/components/MainDatePicker.vue";
 import MainDropdown from "@/components/MainDropdown.vue";
 import patientApi from "api/patient/index.js";
@@ -89,7 +85,7 @@ const buildInitialForm = (mode, appointment) => {
 
 export default {
   name: "AgendaAppointmentForm",
-  components: { MainModal, StateMessage, MainDatePicker, MainDropdown },
+  components: { MainModal, MainDatePicker, MainDropdown },
   props: {
     showModal: { type: Boolean, default: false },
     formMode: { type: String, default: "create" },

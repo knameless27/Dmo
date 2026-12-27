@@ -6,6 +6,9 @@
     :show-time="showTime"
     :time-only="timeOnly"
     :hour-format="hourFormat"
+    :step-hour="stepHour"
+    :step-minute="stepMinute"
+    :step-second="stepSecond"
     :show-seconds="showSeconds"
     :input-id="inputId"
     @update:model-value="emitValue"
@@ -17,7 +20,11 @@ const parseYMD = (value) => {
   if (value == null || value === "") return null;
   if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
   if (typeof value === "string") {
-    const d = new Date(value);
+    // Date-only values are calendar dates, not UTC instants.
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    const d = dateOnly
+      ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+      : new Date(value);
     return isNaN(d.getTime()) ? null : d;
   }
   return null;
@@ -33,6 +40,15 @@ const toYMD = (date) => {
     return `${y}-${m}-${d}`;
   }
   return null;
+};
+
+const toLocalDateTime = (date, includeSeconds = false) => {
+  const datePart = toYMD(date);
+  if (!datePart) return null;
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  const seconds = includeSeconds ? `:${String(date.getSeconds()).padStart(2, "0")}` : "";
+  return `${datePart}T${hours}:${minutes}${seconds}`;
 };
 
 export default {
@@ -57,6 +73,18 @@ export default {
     hourFormat: {
       type: String,
       default: "24",
+    },
+    stepHour: {
+      type: Number,
+      default: 1,
+    },
+    stepMinute: {
+      type: Number,
+      default: 1,
+    },
+    stepSecond: {
+      type: Number,
+      default: 1,
     },
     showSeconds: {
       type: Boolean,
@@ -83,7 +111,7 @@ export default {
       let normalized;
       if (value instanceof Date && !isNaN(value.getTime())) {
         normalized = this.showTime
-          ? value.toISOString().slice(0, 16)
+          ? toLocalDateTime(value, this.showSeconds)
           : toYMD(value);
       } else if (typeof value === "string") {
         if (this.showTime && !value.includes("T")) {
