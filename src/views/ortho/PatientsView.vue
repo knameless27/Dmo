@@ -2,193 +2,177 @@
   <main class="patients-page">
     <div class="page-heading">
       <div>
-        <p class="eyebrow">LUMII Ortho</p>
+        <p class="eyebrow">LUMII</p>
         <h1>Pacientes</h1>
       </div>
-      <button class="primary" type="button" @click="openCreate"><LumiiIcon name="plus" label="Nuevo paciente" /> Nuevo paciente</button>
+      <button class="primary" type="button" @click="$refs.crudTable.openCreate"><LumiiIcon name="plus" label="Nuevo paciente" /> Nuevo paciente</button>
     </div>
 
-    <section class="filters" aria-label="Filtros de pacientes">
-      <input v-model="search" type="search" placeholder="Buscar por nombre, identificación o teléfono" @input="loadPatients" />
-      <select v-model="status" @change="loadPatients">
-        <option value="">Todos</option>
-        <option value="true">Activos</option>
-        <option value="false">Inactivos</option>
-      </select>
-    </section>
-
-    <StateMessage v-if="loading" kind="loading" message="Cargando pacientes..." />
-    <StateMessage v-else-if="error" kind="error" :message="error" />
-    <StateMessage v-else-if="patients.length === 0" kind="empty" message="No hay pacientes para los filtros seleccionados." />
-
-    <div v-else class="patient-table">
-      <div class="patient-row patient-head">
-        <span>Paciente</span><span>Identificación</span><span>Contacto</span><span>Estado</span><span></span>
-      </div>
-      <div v-for="patient in patients" :key="patient.id" class="patient-row">
-        <button class="patient-name" data-label="Paciente" type="button" @click="openDetail(patient)">
-          {{ patient.full_name || `${patient.first_name} ${patient.last_name}` }}
-        </button>
-        <span data-label="Identificación">{{ patient.identification_type }} {{ patient.identification_number }}</span>
-        <span data-label="Contacto">{{ patient.phone || patient.email || "-" }}</span>
-        <LumiiBadge data-label="Estado" :variant="patient.status ? 'success' : 'neutral'">{{ patient.status ? "Activo" : "Inactivo" }}</LumiiBadge>
-        <div class="actions">
-          <button type="button" @click="openEdit(patient)"><LumiiIcon name="edit" /> Editar</button>
-          <button type="button" class="danger" @click="confirmStatus(patient)">
-            <LumiiIcon :name="patient.status ? 'close' : 'success'" :label="patient.status ? 'Desactivar' : 'Activar'" />
-            {{ patient.status ? "Desactivar" : "Activar" }}
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <MainModal :showModal="formOpen" :defaultButton="false" @close-modal="closeForm">
-      <h2>{{ editingPatient ? "Editar paciente" : "Nuevo paciente" }}</h2>
-      <PatientForm :patient="editingPatient" @saved="onPatientSaved" />
-    </MainModal>
-
-    <MainModal :showModal="detailOpen" :defaultButton="true" @close-modal="detailOpen = false">
-      <h2>{{ detail.patient ? `${detail.patient.first_name} ${detail.patient.last_name}` : "Paciente" }}</h2>
-      <template v-if="detail.patient">
-        <p><strong>Identificación:</strong> {{ detail.patient.identification_type }} {{ detail.patient.identification_number }}</p>
-        <p><strong>Contacto:</strong> {{ detail.patient.phone || "-" }} · {{ detail.patient.email || "-" }}</p>
-        <p><strong>Saldo pendiente:</strong> ${{ Number(detail.pending_balance || 0).toLocaleString("es-CO") }}</p>
-        <p><strong>Citas registradas:</strong> {{ detail.appointments?.length || 0 }}</p>
-        <section class="patient-treatment-summary" aria-label="Resumen de tratamientos">
-          <div class="summary-heading">
-            <h3>Tratamientos activos</h3>
-            <router-link to="/ortho/treatments">Ver tratamientos</router-link>
-          </div>
-          <p v-if="!detail.active_treatments?.length" class="muted">No hay tratamientos activos.</p>
-          <article v-for="treatment in detail.active_treatments" :key="treatment.id" class="patient-treatment-card">
-            <router-link :to="`/ortho/treatments/${treatment.id}`">{{ treatment.name }}</router-link>
-            <span>Próximo control: {{ treatment.next_control ? formatDateTime(treatment.next_control.scheduled_at) : "Sin programar" }}</span>
-          </article>
-          <p v-if="detail.paused_treatments?.length" class="warning">Hay {{ detail.paused_treatments.length }} tratamiento(s) pausado(s).</p>
-          <p v-if="detail.treatments_without_upcoming_control?.length" class="warning">Hay tratamientos sin próximo control.</p>
-          <h3>Próximos controles</h3>
-          <ul v-if="detail.upcoming_controls?.length">
-            <li v-for="control in detail.upcoming_controls" :key="control.id">
-              {{ formatDateTime(control.scheduled_at) }} · {{ control.treatment?.name }}
-              <router-link :to="`/ortho/treatments/${control.treatment_id}`">Abrir</router-link>
-            </li>
-          </ul>
-          <p v-else class="muted">No hay controles próximos.</p>
-          <h3>Controles vencidos</h3>
-          <ul v-if="detail.overdue_controls?.length">
-            <li v-for="control in detail.overdue_controls" :key="control.id">
-              {{ formatDateTime(control.scheduled_at) }} · {{ control.treatment?.name }}
-              <router-link :to="`/ortho/treatments/${control.treatment_id}`">Abrir</router-link>
-            </li>
-          </ul>
-          <p v-else class="muted">No hay controles vencidos.</p>
-          <details v-if="detail.treatments?.length">
-            <summary>Historial administrativo de tratamientos</summary>
-            <ul>
-              <li v-for="treatment in detail.treatments" :key="`history-${treatment.id}`">
-                <router-link :to="`/ortho/treatments/${treatment.id}`">{{ treatment.name }}</router-link>
-                · {{ treatmentStatusLabel(treatment.status) }}
-                <span v-if="treatment.events?.length"> · {{ treatment.events.length }} cambio(s)</span>
-              </li>
-            </ul>
-          </details>
-        </section>
+    <LumiiDefaultViewTable
+      ref="crudTable"
+      :columns="patientColumns"
+      :items="patients"
+      :loading="loading"
+      title="Paciente"
+      :filter-fields="patientFilterFields"
+      :form-fields="patientFormFields"
+      :create-function="createPatient"
+      :edit-function="updatePatient"
+      :delete-function="deletePatient"
+      :can-create="true"
+      :can-edit="true"
+      :can-delete="canDeletePatient"
+      empty-text="No hay pacientes para los filtros seleccionados."
+      @load="loadPatients"
+      @refresh="loadPatients"
+    >
+      <template #full_name="{ item: {first_name, last_name} }">
+        {{ first_name }} {{ last_name }}
       </template>
-      <p v-else class="state">Cargando detalle...</p>
-    </MainModal>
+      <template #identification_number="{ item: {identification_number, identification_type} }">
+        {{ identification_type }} - {{ identification_number }}
+      </template>
+      <template #status="{ item }">
+        <LumiiBadge :variant="item.status ? 'success' : 'neutral'">{{ item.status ? "Activo" : "Inactivo" }}</LumiiBadge>
+      </template>
+      <template #additional-actions-prev="{ item }">
+        <LumiiIcon name="view" label="Ver detalle" size="14" class="lumii-table__action-icon" @click="openDetail(item)" />
+      </template>
+    </LumiiDefaultViewTable>
 
-    <MainModal :showModal="statusOpen" :defaultButton="false" @close-modal="statusOpen = false">
-      <h2>{{ statusTarget?.status ? "Desactivar paciente" : "Activar paciente" }}</h2>
-      <p>El paciente conserva su historial administrativo.</p>
-      <div class="confirm-actions">
-        <button type="button" @click="statusOpen = false">Cancelar</button>
-        <button type="button" class="danger" @click="changeStatus">Confirmar</button>
-      </div>
-    </MainModal>
+    <PatientDetailModal
+      :show="detailOpen"
+      :patient-id="detailPatientId"
+      @close="detailOpen = false"
+    />
+    <PatientStatusModal
+      :show="statusOpen"
+      :target="statusTarget"
+      @close="statusOpen = false"
+      @confirm="changeStatus"
+    />
   </main>
 </template>
-
 <script>
 import patientApi from "api/patient/index.js";
-import MainModal from "@/components/MainModal.vue";
 import { showErrorToast } from "api/errors.js";
-import StateMessage from "@/components/StateMessage.vue";
+import { getUser, isPlatformSuperadmin } from "@/store/auth/main.js";
 import LumiiBadge from "@/components/LumiiBadge.vue";
-import PatientForm from "@/views/ortho/components/PatientForm.vue";
+import LumiiDefaultViewTable from "@/components/tables/LumiiDefaultViewTable.vue";
+import PatientDetailModal from "@/views/ortho/components/PatientDetailModal.vue";
+import PatientStatusModal from "@/views/ortho/components/PatientStatusModal.vue";
+import LumiiIcon from "@/components/LumiiIcon.vue";
 
 export default {
-  components: { MainModal, StateMessage, LumiiBadge, PatientForm },
+  components: { LumiiBadge, LumiiDefaultViewTable, PatientDetailModal, PatientStatusModal, LumiiIcon },
   data() {
     return {
       patients: [],
-      search: "",
-      status: "",
       loading: false,
       error: "",
-      formOpen: false,
       detailOpen: false,
+      detailPatientId: null,
       statusOpen: false,
-      editingPatient: null,
       statusTarget: null,
-      detail: {},
-      searchTimer: null,
     };
   },
-  created() {
-    this.search = String(this.$route.query.q || "");
-    this.loadPatients();
+  computed: {
+    patientColumns() {
+      return [
+        { field: "full_name", header: "Paciente", sortable: true },
+        { field: "identification_number", header: "Identificación", sortable: true },
+        { field: "phone", header: "Contacto" },
+        { field: "birth_date", header: "F. Nacimiento" },
+        { field: "email", header: "Correo" },
+        { field: "status", header: "Estado" },
+      ];
+    },
+    patientFilterFields() {
+      return [
+        { key: "search", label: "Buscar", type: "text", placeholder: "Nombre, identificación o teléfono" },
+        { key: "status", label: "Estado", type: "select", placeholder: "Todos", options: [
+          { label: "Todos", value: "" },
+          { label: "Activo", value: true },
+          { label: "Inactivo", value: false },
+        ], optionLabel: "label", optionValue: "value" },
+      ];
+    },
+    patientFormFields() {
+      return [
+        { key: "first_name", label: "Nombre", type: "text", required: true, placeholder: "Nombres" },
+        { key: "last_name", label: "Apellido", type: "text", required: true, placeholder: "Apellidos" },
+        { key: "identification_type", label: "Tipo identificación", type: "select", placeholder: "CC", options: [
+          { label: "CC", value: "CC" },
+          { label: "CE", value: "CE" },
+          { label: "TI", value: "TI" },
+          { label: "Pasaporte", value: "PA" },
+        ], optionLabel: "label", optionValue: "value" },
+        { key: "identification_number", label: "Número identificación", type: "text", required: true, placeholder: "Número" },
+        { key: "phone", label: "Teléfono", type: "text", placeholder: "Teléfono" },
+        { key: "email", label: "Email", type: "text", placeholder: "correo@ejemplo.com" },
+        { key: "birth_date", label: "Fecha de nacimiento", type: "date", placeholder: "" },
+        { key: "address", label: "Dirección", type: "text", placeholder: "Dirección" },
+        { key: "administrative_notes", label: "Notas administrativas", type: "textarea", placeholder: "Notas" },
+      ];
+    },
+    canDeletePatient() {
+      const user = getUser();
+      if (!user) return false;
+      if (isPlatformSuperadmin()) return true;
+      const roles = (user.user?.roles || []).map((r) => (typeof r === "string" ? r : r?.name || ""));
+      return roles.includes("owner") || roles.includes("admin");
+    },
   },
-  watch: {
-    "$route.query.q"(query) { this.search = String(query || ""); this.loadPatients(); },
+  created() {
+    this.loadPatients({});
   },
   methods: {
-    async loadPatients() {
-      clearTimeout(this.searchTimer);
-      this.searchTimer = setTimeout(async () => {
-        this.loading = true;
-        this.error = "";
-        try {
-          const response = await patientApi.getPatients({
-            search: this.search,
-            status: this.status,
-            per_page: 25,
-          });
-          this.patients = response.data?.data || [];
-        } catch (error) {
-          this.error = showErrorToast(error, "No fue posible cargar los pacientes.");
-        } finally {
-          this.loading = false;
-        }
-      }, 250);
-    },
-    openCreate() {
-      this.editingPatient = null;
-      this.formOpen = true;
-    },
-    openEdit(patient) {
-      this.editingPatient = patient;
-      this.formOpen = true;
-    },
-    closeForm() {
-      this.formOpen = false;
-      this.editingPatient = null;
-    },
-    onPatientSaved() {
-      this.formOpen = false;
-      this.editingPatient = null;
-      this.loadPatients();
-    },
-    async openDetail(patient) {
-      this.detailOpen = true;
-      this.detail = {};
+    async loadPatients(filters) {
+      this.loading = true;
+      this.error = "";
       try {
-        const response = await patientApi.getPatient(patient.id);
-        this.detail = response.data || {};
+        const response = await patientApi.getPatients({ ...filters, per_page: 25 });
+        this.patients = response.data?.data || [];
       } catch (error) {
-        this.detail = {};
-        this.detailOpen = false;
-        this.error = showErrorToast(error, "No fue posible cargar el detalle.");
+        this.error = showErrorToast(error, "No fue posible cargar los pacientes.");
+        this.patients = [];
+      } finally {
+        this.loading = false;
       }
+    },
+    async createPatient(values) {
+      try {
+        await patientApi.createPatient(values);
+        this.error = "";
+      } catch (error) {
+        this.error = showErrorToast(error, "No fue posible crear el paciente.");
+        throw error;
+      }
+    },
+    async updatePatient(item, values) {
+      try {
+        await patientApi.updatePatient(item.id, values);
+        this.error = "";
+      } catch (error) {
+        this.error = showErrorToast(error, "No fue posible actualizar el paciente.");
+        throw error;
+      }
+    },
+    async deletePatient(item) {
+      try {
+        await patientApi.deletePatient(item.id);
+        this.error = "";
+      } catch (error) {
+        this.error = showErrorToast(error, "No fue posible eliminar el paciente.");
+        throw error;
+      }
+    },
+    onRefresh() {
+      this.loadPatients({});
+    },
+    openDetail(patient) {
+      this.detailPatientId = patient.id;
+      this.detailOpen = true;
     },
     treatmentStatusLabel(status) {
       return ({ planned: "Planificado", active: "Activo", paused: "Pausado", completed: "Finalizado", cancelled: "Cancelado" })[status] || status;
@@ -209,7 +193,7 @@ export default {
       try {
         await patientApi.changePatientStatus(this.statusTarget.id, !this.statusTarget.status);
         this.statusOpen = false;
-        await this.loadPatients();
+        await this.loadPatients({});
       } catch (error) {
         this.error = showErrorToast(error, "No fue posible cambiar el estado.");
         this.statusOpen = false;
@@ -223,8 +207,6 @@ export default {
 .page-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; }
 .eyebrow { margin:0; color:var(--color-text-muted); text-transform:uppercase; font-size:.75rem; letter-spacing:.12em; }
 h1,h2 { margin:.25rem 0 1rem; }
-.filters { display:grid; grid-template-columns:minmax(240px, 1fr) 180px; gap:.75rem; margin-bottom:1rem; }
-.filters input,.filters select { width:100%; box-sizing:border-box; }
 .patient-table { border:1px solid var(--color-border); border-radius:var(--radius-md); overflow:hidden; background:var(--color-surface); }
 .patient-row { display:grid; grid-template-columns:minmax(180px,1.4fr) minmax(120px,1fr) minmax(140px,1fr) 90px auto; gap:.65rem; align-items:center; padding:.65rem .85rem; border-top:1px solid var(--color-border); }
 .patient-row:not(.patient-head):nth-child(odd) { background:var(--color-background); }
