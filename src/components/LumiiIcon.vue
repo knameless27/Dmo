@@ -41,6 +41,7 @@ const icons = {
   warning: ["pi-exclamation-triangle", "Advertencia"],
   info: ["pi-info-circle", "Información"],
   success: ["pi-check-circle", "Correcto"],
+  check: ["pi-check-square", "Check"],
   building: ["pi-building", "Clínica"],
   logout: ["pi-sign-out", "Cerrar sesión"],
   menu: ["pi-bars", "Menú"],

@@ -2,9 +2,9 @@
   <section class="entity-history" :aria-label="title">
     <header class="history-heading">
       <div>
-        <span class="history-kicker"
-          ><LumiiIcon name="activity" /> AUDITORÍA</span
-        >
+        <span class="history-kicker">
+          AUDITORÍA
+        </span>
         <h3>{{ title }}</h3>
       </div>
       <span class="history-count">{{ entries.length }}</span>
@@ -16,9 +16,9 @@
     </p>
     <ol v-else class="change-list">
       <li v-for="entry in entries" :key="entry.id" class="change-entry">
-        <span class="change-marker"
-          ><LumiiIcon :name="entry.icon || 'activity'"
-        /></span>
+        <span class="change-marker">
+          <LumiiIcon :name="entry.icon || 'activity'" />
+        </span>
         <article class="change-card">
           <header>
             <strong>{{ entry.title || "Registro actualizado" }}</strong
@@ -157,10 +157,7 @@ export default {
   width: 1.65rem;
   height: 1.65rem;
   place-items: center;
-  border: 1px solid #cce4d5;
   border-radius: 50%;
-  background: #f0f8f2;
-  color: #397d5d;
   font-size: 0.72rem;
 }
 .change-marker :deep(.lumii-icon) {

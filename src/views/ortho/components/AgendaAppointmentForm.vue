@@ -6,6 +6,16 @@
         <label v-if="formMode !== 'reschedule'">Paciente
           <MainDropdown v-model="form.patient_id" placeholder="Selecciona un paciente" :options="patientOptions" required @change="onPatientChange" />
         </label>
+        <button
+          ref="createPatientButton"
+          type="button"
+          class="btn-create-patient"
+          @click="openCreatePatient"
+          :disabled="saving || patientFormOpen"
+        >
+          <LumiiIcon name="plus" label="Crear nuevo paciente" />
+          Crear nuevo paciente
+        </button>
         <label>Profesional
           <MainDropdown v-model="form.professional_id" placeholder="Selecciona un profesional" :options="professionalOptions" required @change="onProfessionalChange" />
         </label>
@@ -42,6 +52,18 @@
       </form>
     </div>
   </MainModal>
+
+  <MainModal
+    :show-modal="patientFormOpen"
+    :default-button="false"
+    :show-close-button="true"
+    @close-modal="cancelPatientForm"
+  >
+    <div class="patient-modal-body">
+      <h2>Nuevo paciente</h2>
+      <PatientForm @saved="handlePatientSaved" />
+    </div>
+  </MainModal>
 </template>
 
 <script>
@@ -49,6 +71,8 @@ import { DateTime } from "luxon";
 import MainModal from "@/components/MainModal.vue";
 import MainDatePicker from "@/components/MainDatePicker.vue";
 import MainDropdown from "@/components/MainDropdown.vue";
+import LumiiIcon from "@/components/LumiiIcon.vue";
+import PatientForm from "./PatientForm.vue";
 import patientApi from "api/patient/index.js";
 import appointmentApi from "api/agenda/index.js";
 import { showErrorToast } from "api/errors.js";
@@ -61,7 +85,7 @@ const buildInitialForm = (mode, appointment) => {
   const baseDate = appointment?.starts_at ?? now.toISODate() + "T09:00";
   const base = {
     patient_id: "",
-    professional_id: "",
+    professional_id: String(appointment?.professional_id || appointment?.professional?.id || ""),
     service_id: "",
     duration_minutes: null,
     date: baseDate,
@@ -85,7 +109,7 @@ const buildInitialForm = (mode, appointment) => {
 
 export default {
   name: "AgendaAppointmentForm",
-  components: { MainModal, MainDatePicker, MainDropdown },
+  components: { MainModal, MainDatePicker, MainDropdown, LumiiIcon, PatientForm },
   props: {
     showModal: { type: Boolean, default: false },
     formMode: { type: String, default: "create" },
@@ -108,6 +132,7 @@ export default {
       slotsError: "",
       formError: "",
       saving: false,
+      patientFormOpen: false,
     };
   },
   computed: {
@@ -147,6 +172,32 @@ export default {
     },
     onPatientChange() {
       // paciente seleccionado via dropdown con filtro
+    },
+    openCreatePatient() {
+      this.patientFormOpen = true;
+    },
+    cancelPatientForm() {
+      this.patientFormOpen = false;
+      if (this.showModal) {
+        this.$nextTick(() => {
+          document.body.style.overflow = "hidden";
+          this.$refs.createPatientButton?.focus();
+        });
+      }
+    },
+    closePatientFormAfterSave() {
+      this.patientFormOpen = false;
+      if (this.showModal) {
+        this.$nextTick(() => {
+          document.body.style.overflow = "hidden";
+        });
+      }
+    },
+    handlePatientSaved(createdPatient) {
+      this.closePatientFormAfterSave();
+      const exists = this.patients.some((p) => String(p.id) === String(createdPatient.id));
+      if (!exists) this.patients.push(createdPatient);
+      this.form.patient_id = String(createdPatient.id);
     },
     schedulePatientSearch() {
       clearTimeout(this.patientSearchTimer);
@@ -252,4 +303,23 @@ export default {
 .modal-actions { display:flex; flex-wrap:wrap; gap:.6rem; justify-content:flex-end; margin-top:.5rem; }
 .modal-actions button,.agenda-modal>button { padding:.65rem .85rem; font-size:.95rem; }
 .appointment-form { display:grid; gap:.85rem; }
+.btn-create-patient {
+  padding:.65rem .85rem;
+  font-size:.9rem;
+  border:1px solid #dfe9e4;
+  border-radius:.72rem;
+  background:#fff;
+  color:#28483e;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.5rem;
+}
+.btn-create-patient:disabled { opacity:.62; cursor:not-allowed; }
+.btn-create-patient:focus-visible { border-color:#6cb399; outline:none; box-shadow:0 0 0 3px #e5f4ed; }
+.patient-modal-body { padding: 3rem 1.25rem 1.25rem; }
+@media (max-width: 600px) {
+  .patient-modal-body { padding: 2.75rem 1rem 1rem; }
+}
 </style>

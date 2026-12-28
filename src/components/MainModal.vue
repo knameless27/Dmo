@@ -18,14 +18,10 @@
     >
       <Button
         v-if="showCloseButton"
-        icon="pi pi-times"
-        severity="secondary"
-        text
-        rounded
         aria-label="Cerrar modal"
         class="modal-close-button"
         @click="closeModal"
-      />
+      ><LumiiIcon name="close" :size="20" /></Button>
 
       <slot />
 
@@ -38,11 +34,12 @@
 </template>
 
 <script>
+import LumiiIcon from "./LumiiIcon.vue";
 import MainCard from "./MainCard.vue";
 
 export default {
   components: {
-    MainCard,
+    MainCard, LumiiIcon,
   },
   props: {
     showModal: {
@@ -158,6 +155,21 @@ export default {
   top: 12px;
   right: 12px;
   z-index: 10;
+  width: 2.5rem;
+  height: 2.5rem;
+  min-width: 2.5rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: transparent;
+  color: var(--color-text);
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease;
+}
+.modal-close-button:focus-visible {
+  outline: 3px solid #70bdb5;
+  outline-offset: 2px;
 }
 
 @media (max-width: 600px) {

@@ -19,7 +19,7 @@ module.exports = defineConfig({
       name: 'mobile',
       use: {
         ...devices['Desktop Chrome'],
-        viewport: { width: 390, height: 844 },
+        viewport: { width: 412, height: 915 },
         hasTouch: true,
       },
     },

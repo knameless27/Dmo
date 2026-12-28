@@ -3,7 +3,8 @@
     <div class="agenda-modal">
       <header class="modal-heading">
         <div>
-          <span class="eyebrow"><LumiiIcon name="calendar" /> DETALLE DE CITA</span>
+          <span class="eyebrow">
+            DETALLE DE CITA</span>
           <h2>{{ detail.id ? patientName(detail.patient) : 'Detalle de la cita' }}</h2>
           <p v-if="detail.id" class="heading-date"><LumiiIcon name="clock" /> {{ formatDateTime(detail.starts_at) }} <span v-if="detail.ends_at">— {{ formatTime(detail.ends_at) }}</span></p>
         </div>
@@ -35,7 +36,7 @@
             <button type="button" class="action-card" aria-label="Editar cita" title="Editar cita · Actualizar sus datos" @click="emitEdit"><LumiiIcon name="edit" label="Editar cita · Actualizar sus datos" /></button>
             <button type="button" class="action-card" aria-label="Reprogramar cita" title="Reprogramar · Cambiar fecha u hora" @click="emitReschedule"><LumiiIcon name="calendar" label="Reprogramar · Cambiar fecha u hora" /></button>
             <button v-if="detail.status === 'scheduled'" type="button" class="action-card action-success" aria-label="Confirmar cita" title="Confirmar cita" @click="emitStatus('confirmed')"><LumiiIcon name="success" label="Confirmar cita" /></button>
-            <button type="button" class="action-card action-success" aria-label="Completar cita" title="Completar cita · Registrar la atención" @click="emitStatus('completed')"><LumiiIcon name="success" label="Completar cita · Registrar la atención" /></button>
+            <button type="button" class="action-card action-success" aria-label="Completar cita" title="Completar cita · Registrar la atención" @click="emitStatus('completed')"><LumiiIcon name="check" label="Completar cita · Registrar la atención" /></button>
             <button type="button" class="action-card action-warning" aria-label="Registrar que no asistió" title="No asistió · Registrar la ausencia" @click="emitStatus('no_show')"><LumiiIcon name="warning" label="No asistió · Registrar la ausencia" /></button>
             <button type="button" class="action-card action-danger" aria-label="Cancelar cita" title="Cancelar cita" @click="emitCancel"><LumiiIcon name="close" label="Cancelar cita" /></button>
           </div>
@@ -66,7 +67,6 @@ export default {
     patients: { type: Array, default: () => [] },
     professionals: { type: Array, default: () => [] },
     services: { type: Array, default: () => [] },
-    patientAppointments: { type: Array, default: () => [] },
     patientHistoryLoading: { type: Boolean, default: false },
     patientHistoryError: { type: String, default: "" },
   },
@@ -179,7 +179,7 @@ export default {
 .status-confirmed { background:#e8f5ec; color:#27835a; }.status-completed { background:#eaf2ff; color:#436fba; }.status-cancelled { background:#fff0ee; color:#bc5b57; }.status-no_show { background:#fff5e5; color:#a56d19; }
 .info-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.4rem; }
 .info-item { display:flex; min-width:0; align-items:center; gap:.45rem; padding:.45rem .5rem; border:1px solid #e8efea; border-radius:.65rem; background:#fff; }
-.info-icon,.action-icon { display:grid; width:1.7rem; height:1.7rem; flex:0 0 auto; place-items:center; border-radius:.55rem; background:#edf6f0; color:#438267; font-size:.82rem; }
+.info-icon,.action-icon { display:grid; width:1.7rem; height:1.7rem; flex:0 0 auto; place-items:center; border-radius:.55rem; color:#438267; font-size:.82rem; }
 .info-item>div { display:grid; min-width:0; gap:.1rem; }.info-item small { color:#839188; font-size:.6rem; }.info-item strong { overflow-wrap:anywhere; color:#385649; font-size:.7rem; }
 .appointment-notes { display:grid; gap:.35rem; margin-top:.45rem; }.appointment-notes p { display:grid; gap:.12rem; margin:0; padding:.45rem .55rem; border-radius:.55rem; background:#fff; color:#6c8075; font-size:.7rem; }.appointment-notes strong { color:#456657; font-size:.62rem; }
 .actions-panel { position:absolute; z-index:3; top:3.1rem; right:.15rem; padding:.45rem; border:1px solid #e3ece7; border-radius:1rem; background:#fff; box-shadow:0 8px 24px #244b3618; }.action-grid { display:flex; flex-direction:column; align-items:center; gap:.45rem; }

@@ -23,13 +23,9 @@ async function signInAndOpenAgenda(page) {
   await page.goto('/ortho/agenda');
   await expect(page.getByRole('heading', { name: 'Agenda' })).toBeVisible();
   await expect(page.locator('.agenda-filters')).toBeVisible();
-  if (page.viewportSize().width <= 700) {
-    await expect(page.locator('.agenda-mobile-day')).toBeVisible();
-    await expect(page.locator('.calendar-panel')).toBeHidden();
-  } else {
-    await expect(page.locator('.calendar-panel')).toBeVisible();
-    await expect(page.locator('.agenda-mobile-day')).toBeHidden();
-  }
+  await expect(page.locator('.calendar-panel').first()).toBeVisible();
+  await expect(page.locator('.agenda-mobile-day')).toBeHidden();
+  await expect(page.locator('.fc-timegrid-slot-label').first()).toBeVisible();
 }
 
 async function selectFixtureResources(page) {

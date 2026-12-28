@@ -43,26 +43,8 @@
     </div>
 
     <MainModal :showModal="formOpen" :defaultButton="false" @close-modal="closeForm">
-      <h2>{{ editing ? "Editar paciente" : "Nuevo paciente" }}</h2>
-      <form class="patient-form" @submit.prevent="savePatient">
-        <div class="form-grid">
-          <label>Nombre<input v-model="form.first_name" required maxlength="100" /></label>
-          <label>Apellido<input v-model="form.last_name" required maxlength="100" /></label>
-          <label>Tipo identificación
-            <select v-model="form.identification_type">
-              <option value="CC">CC</option><option value="CE">CE</option><option value="TI">TI</option><option value="PA">Pasaporte</option>
-            </select>
-          </label>
-          <label>Número identificación<input v-model="form.identification_number" required maxlength="50" /></label>
-          <label>Teléfono<input v-model="form.phone" maxlength="30" /></label>
-          <label>Email<input v-model="form.email" type="email" maxlength="255" /></label>
-          <label>Fecha de nacimiento<MainDatePicker v-model="form.birth_date" name="birth_date" /></label>
-          <label>Dirección<input v-model="form.address" maxlength="255" /></label>
-        </div>
-        <label>Notas administrativas<textarea v-model="form.administrative_notes" maxlength="5000"></textarea></label>
-        <p v-if="formError" class="state error">{{ formError }}</p>
-        <button class="primary" type="submit" :disabled="saving"><LumiiIcon name="success" /> {{ saving ? "Guardando..." : "Guardar" }}</button>
-      </form>
+      <h2>{{ editingPatient ? "Editar paciente" : "Nuevo paciente" }}</h2>
+      <PatientForm :patient="editingPatient" @saved="onPatientSaved" />
     </MainModal>
 
     <MainModal :showModal="detailOpen" :defaultButton="true" @close-modal="detailOpen = false">
@@ -132,37 +114,22 @@ import MainModal from "@/components/MainModal.vue";
 import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
 import LumiiBadge from "@/components/LumiiBadge.vue";
-import MainDatePicker from "@/components/MainDatePicker.vue";
-
-const emptyForm = () => ({
-  first_name: "",
-  last_name: "",
-  identification_type: "CC",
-  identification_number: "",
-  phone: "",
-  email: "",
-  address: "",
-  birth_date: null,
-  administrative_notes: "",
-});
+import PatientForm from "@/views/ortho/components/PatientForm.vue";
 
 export default {
-  components: { MainModal, StateMessage, LumiiBadge, MainDatePicker },
+  components: { MainModal, StateMessage, LumiiBadge, PatientForm },
   data() {
     return {
       patients: [],
       search: "",
       status: "",
       loading: false,
-      saving: false,
       error: "",
-      formError: "",
       formOpen: false,
       detailOpen: false,
       statusOpen: false,
-      editing: null,
+      editingPatient: null,
       statusTarget: null,
-      form: emptyForm(),
       detail: {},
       searchTimer: null,
     };
@@ -195,52 +162,21 @@ export default {
       }, 250);
     },
     openCreate() {
-      this.editing = null;
-      this.form = emptyForm();
-      this.formError = "";
+      this.editingPatient = null;
       this.formOpen = true;
     },
     openEdit(patient) {
-      this.editing = patient.id;
-      this.form = {
-        first_name: patient.first_name,
-        last_name: patient.last_name,
-        identification_type: patient.identification_type,
-        identification_number: patient.identification_number,
-        phone: patient.phone || "",
-        email: patient.email || "",
-        address: patient.address || "",
-        birth_date: patient.birth_date ? String(patient.birth_date).slice(0, 10) : null,
-        administrative_notes: patient.administrative_notes || "",
-      };
-      this.formError = "";
+      this.editingPatient = patient;
       this.formOpen = true;
     },
     closeForm() {
       this.formOpen = false;
+      this.editingPatient = null;
     },
-    async savePatient() {
-      this.saving = true;
-      this.formError = "";
-      try {
-        const payload = { ...this.form };
-        if (payload.birth_date instanceof Date) payload.birth_date = payload.birth_date.toISOString().slice(0, 10);
-        if (this.editing) {
-          await patientApi.updatePatient(this.editing, payload);
-        } else {
-          await patientApi.createPatient(payload);
-        }
-        this.formOpen = false;
-        await this.loadPatients();
-      } catch (error) {
-        const errors = error.response?.data?.errors;
-        this.formError = errors
-          ? Object.values(errors).flat().join(" ")
-          : error.userMessage || error.response?.data?.message || "No fue posible guardar el paciente.";
-        showErrorToast(error, "No fue posible guardar el paciente.");
-      } finally {
-        this.saving = false;
-      }
+    onPatientSaved() {
+      this.formOpen = false;
+      this.editingPatient = null;
+      this.loadPatients();
     },
     async openDetail(patient) {
       this.detailOpen = true;
@@ -301,11 +237,6 @@ h1,h2 { margin:.25rem 0 1rem; }
 .danger { background:var(--color-danger-soft) !important; color:var(--color-text-primary) !important; }
 .primary { background:var(--color-primary); color:white; }
 .state { padding:1.25rem; text-align:center; background:var(--color-surface); border-radius:10px; }
-.error { color:var(--color-danger-soft); }
-.patient-form { display:grid; gap:1rem; min-width:min(720px,80vw); }
-.form-grid { display:grid; grid-template-columns:repeat(2,minmax(180px,1fr)); gap:.75rem; }
-.patient-form label { display:grid; gap:.35rem; }
-.patient-form textarea { min-height:90px; resize:vertical; }
 .confirm-actions { display:flex; justify-content:flex-end; gap:.75rem; }
 .patient-treatment-summary { margin-top:1.25rem; padding:1rem; background:var(--color-surface-secondary); border-radius:10px; }
 .summary-heading { display:flex; justify-content:space-between; align-items:center; gap:.75rem; }
@@ -324,7 +255,5 @@ h1,h2 { margin:.25rem 0 1rem; }
   .patient-row > span::before { content:attr(data-label); display:block; color:var(--color-text-muted); font-size:.72rem; }
   .patient-row .actions { grid-column:1/-1; }
   .patient-row .actions button { flex:1; }
-  .patient-form { min-width:0; }
-  .form-grid { grid-template-columns:1fr; }
 }
 </style>
