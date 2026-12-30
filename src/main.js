@@ -12,6 +12,7 @@ import App from "./App.vue";
 import LumiiIcon from "@/components/LumiiIcon.vue";
 import AppointmentSummaryHistory from "@/components/AppointmentSummaryHistory.vue";
 import EntityChangeHistory from "@/components/EntityChangeHistory.vue";
+import DocumentViewerModal from "@/components/DocumentViewerModal.vue";
 import { router } from "@/router/main";
 import pinia from "core/pinia";
 import "core/validations/validations.js"
@@ -48,6 +49,7 @@ app.component("DatePicker", DatePicker);
 app.component("LumiiIcon", LumiiIcon);
 app.component("AppointmentSummaryHistory", AppointmentSummaryHistory);
 app.component("EntityChangeHistory", EntityChangeHistory);
+app.component("DocumentViewerModal", DocumentViewerModal);
 // eslint-disable-next-line vue/multi-word-component-names
 app.component("Select", Select);
 app.use(ToastService);
