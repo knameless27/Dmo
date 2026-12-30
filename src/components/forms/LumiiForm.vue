@@ -4,8 +4,9 @@
       <div
         v-for="field in fields"
         :key="field.key"
-        class="lumii-form__field"
         v-show="field.visible !== false"
+        class="lumii-form__field"
+        :class="{ 'is-full': field.type === 'textarea' || field.fullWidth }"
       >
         <LumiiField
           :field-key="field.key"
@@ -24,11 +25,16 @@
       </div>
     </div>
     <div class="lumii-form__actions">
-      <LumiiButton type="button" variant="secondary" @click="$emit('cancel')">Cancel</LumiiButton>
-      <LumiiButton type="submit" :loading="loading">Submit</LumiiButton>
+      <LumiiButton type="button" variant="secondary" @click="$emit('cancel')">
+        {{ cancelLabel }}
+      </LumiiButton>
+      <LumiiButton type="submit" :loading="loading">
+        {{ submitLabel }}
+      </LumiiButton>
     </div>
   </form>
 </template>
+
 <script>
 import LumiiField from "@/components/forms/LumiiField.vue";
 import LumiiButton from "@/components/LumiiButton.vue";
@@ -40,28 +46,43 @@ export default {
     fields: { type: Array, default: () => [] },
     values: { type: Object, default: () => ({}) },
     loading: { type: Boolean, default: false },
+    submitLabel: { type: String, default: "Guardar" },
+    cancelLabel: { type: String, default: "Cancelar" },
   },
   emits: ["submit", "cancel"],
   data() {
-    const defaults = {};
-    (this.fields || []).forEach((f) => { defaults[f.key] = f.modelValue ?? ""; });
-    return { internalValues: { ...defaults, ...this.values }, errors: {} };
+    return {
+      internalValues: this.buildInitialValues(this.fields, this.values),
+      errors: {},
+    };
   },
   watch: {
     values: {
       deep: true,
       handler(v) {
-        this.internalValues = { ...this.internalValues, ...v };
+        this.errors = {};
+        this.internalValues = this.buildInitialValues(this.fields, v);
       },
     },
     fields: {
       deep: true,
-      handler() {
-        (this.fields || []).forEach((f) => { if (this.internalValues[f.key] === undefined) this.internalValues[f.key] = f.modelValue ?? ""; });
+      handler(newFields) {
+        const next = { ...this.internalValues };
+        (newFields || []).forEach((f) => {
+          if (next[f.key] === undefined) next[f.key] = f.modelValue ?? "";
+        });
+        this.internalValues = next;
       },
     },
   },
   methods: {
+    buildInitialValues(fields, values) {
+      const defaults = {};
+      (fields || []).forEach((f) => {
+        defaults[f.key] = f.modelValue ?? "";
+      });
+      return { ...defaults, ...(values || {}) };
+    },
     setValues(values) {
       this.internalValues = { ...this.internalValues, ...values };
     },
@@ -69,7 +90,12 @@ export default {
       this.errors = {};
       let valid = true;
       (this.fields || []).forEach((f) => {
-        if (f.required && !this.internalValues[f.key]) { this.errors[f.key] = "Required"; valid = false; }
+        const val = this.internalValues[f.key];
+        const isEmpty = val === "" || val === null || val === undefined;
+        if (f.required && isEmpty) {
+          this.errors[f.key] = "Este campo es obligatorio";
+          valid = false;
+        }
       });
       if (!valid) return;
       this.$emit("submit", { ...this.internalValues });
@@ -77,7 +103,35 @@ export default {
   },
 };
 </script>
+
 <style scoped>
-.lumii-form__grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:12px; }
-.lumii-form__actions { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
+.lumii-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.lumii-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.lumii-form__field.is-full {
+  grid-column: 1 / -1;
+}
+
+.lumii-form__actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 600px) {
+  .lumii-form__grid {
+    grid-template-columns: 1fr;
+  }
+}
 </style>

@@ -1,19 +1,17 @@
 <template>
   <main class="patients-page">
-    <div class="page-heading">
-      <div>
-        <p class="eyebrow">LUMII</p>
-        <h1>Pacientes</h1>
-      </div>
-      <button class="primary" type="button" @click="$refs.crudTable.openCreate"><LumiiIcon name="plus" label="Nuevo paciente" /> Nuevo paciente</button>
-    </div>
-
     <LumiiDefaultViewTable
       ref="crudTable"
+      eyebrow="LUMII · Gestión clínica"
+      page-title="Pacientes"
+      subtitle="Consulta expedientes, gestiona contactos y revisa el historial clínico de tus pacientes."
+      title="Paciente"
+      table-title="Directorio de pacientes"
+      create-label="Nuevo paciente"
+      :stats="patientStats"
       :columns="patientColumns"
       :items="patients"
       :loading="loading"
-      title="Paciente"
       :filter-fields="patientFilterFields"
       :form-fields="patientFormFields"
       :create-function="createPatient"
@@ -26,17 +24,44 @@
       @load="loadPatients"
       @refresh="loadPatients"
     >
-      <template #full_name="{ item: {first_name, last_name} }">
-        {{ first_name }} {{ last_name }}
+      <template #full_name="{ item }">
+        <button type="button" class="patient-cell-btn" @click="openDetail(item)">
+          <span class="patient-avatar">{{ getInitials(item) }}</span>
+          <span class="patient-cell-text">
+            <strong>{{ getFullName(item) }}</strong>
+            <small v-if="item.address">{{ item.address }}</small>
+          </span>
+        </button>
       </template>
-      <template #identification_number="{ item: {identification_number, identification_type} }">
-        {{ identification_type }} - {{ identification_number }}
+
+      <template #identification_number="{ item: { identification_number, identification_type } }">
+        <span v-if="identification_number" class="patient-id-pill">
+          <span v-if="identification_type" class="patient-id-type">{{ identification_type }}</span>
+          <span>{{ identification_number }}</span>
+        </span>
+        <span v-else class="muted">-</span>
       </template>
+
+      <template #phone="{ item }">
+        <span>{{ item.phone || "-" }}</span>
+      </template>
+
+      <template #birth_date="{ item }">
+        <span>{{ formatDate(item.birth_date) }}</span>
+      </template>
+
+      <template #email="{ item }">
+        <span class="patient-email">{{ item.email || "-" }}</span>
+      </template>
+
       <template #status="{ item }">
-        <LumiiBadge :variant="item.status ? 'success' : 'neutral'">{{ item.status ? "Activo" : "Inactivo" }}</LumiiBadge>
+        <LumiiBadge :variant="item.status ? 'success' : 'neutral'">
+          {{ item.status ? "Activo" : "Inactivo" }}
+        </LumiiBadge>
       </template>
+
       <template #additional-actions-prev="{ item }">
-        <LumiiIcon name="view" label="Ver detalle" size="14" class="lumii-table__action-icon" @click="openDetail(item)" />
+      <LumiiIcon name="view" :size="15" label="Ver detalle" class="lumii-table__action-icon" @click="openDetail(item)" />
       </template>
     </LumiiDefaultViewTable>
 
@@ -53,6 +78,7 @@
     />
   </main>
 </template>
+
 <script>
 import patientApi from "api/patient/index.js";
 import { showErrorToast } from "api/errors.js";
@@ -64,7 +90,13 @@ import PatientStatusModal from "@/views/ortho/components/PatientStatusModal.vue"
 import LumiiIcon from "@/components/LumiiIcon.vue";
 
 export default {
-  components: { LumiiBadge, LumiiDefaultViewTable, PatientDetailModal, PatientStatusModal, LumiiIcon },
+  components: {
+    LumiiBadge,
+    LumiiDefaultViewTable,
+    PatientDetailModal,
+    PatientStatusModal,
+    LumiiIcon,
+  },
   data() {
     return {
       patients: [],
@@ -77,6 +109,19 @@ export default {
     };
   },
   computed: {
+    activeCount() {
+      return this.patients.filter((p) => Boolean(p.status)).length;
+    },
+    inactiveCount() {
+      return this.patients.filter((p) => !p.status).length;
+    },
+    patientStats() {
+      return [
+        { key: "total", label: "En lista", value: this.patients.length, icon: "patients", tone: "brand" },
+        { key: "active", label: "Activos", value: this.activeCount, icon: "success", tone: "success" },
+        { key: "inactive", label: "Inactivos", value: this.inactiveCount, icon: "clock", tone: "neutral" },
+      ];
+    },
     patientColumns() {
       return [
         { field: "full_name", header: "Paciente", sortable: true },
@@ -89,30 +134,62 @@ export default {
     },
     patientFilterFields() {
       return [
-        { key: "search", label: "Buscar", type: "text", placeholder: "Nombre, identificación o teléfono" },
-        { key: "status", label: "Estado", type: "select", placeholder: "Todos", options: [
-          { label: "Todos", value: "" },
-          { label: "Activo", value: true },
-          { label: "Inactivo", value: false },
-        ], optionLabel: "label", optionValue: "value" },
+        {
+          key: "search",
+          label: "Buscar",
+          type: "text",
+          placeholder: "Nombre, identificación o teléfono",
+        },
+        {
+          key: "status",
+          label: "Estado",
+          type: "select",
+          placeholder: "Todos",
+          options: [
+            { label: "Todos", value: "" },
+            { label: "Activo", value: true },
+            { label: "Inactivo", value: false },
+          ],
+          optionLabel: "label",
+          optionValue: "value",
+        },
       ];
     },
     patientFormFields() {
       return [
         { key: "first_name", label: "Nombre", type: "text", required: true, placeholder: "Nombres" },
         { key: "last_name", label: "Apellido", type: "text", required: true, placeholder: "Apellidos" },
-        { key: "identification_type", label: "Tipo identificación", type: "select", placeholder: "CC", options: [
-          { label: "CC", value: "CC" },
-          { label: "CE", value: "CE" },
-          { label: "TI", value: "TI" },
-          { label: "Pasaporte", value: "PA" },
-        ], optionLabel: "label", optionValue: "value" },
-        { key: "identification_number", label: "Número identificación", type: "text", required: true, placeholder: "Número" },
+        {
+          key: "identification_type",
+          label: "Tipo identificación",
+          type: "select",
+          placeholder: "CC",
+          options: [
+            { label: "CC", value: "CC" },
+            { label: "CE", value: "CE" },
+            { label: "TI", value: "TI" },
+            { label: "Pasaporte", value: "PA" },
+          ],
+          optionLabel: "label",
+          optionValue: "value",
+        },
+        {
+          key: "identification_number",
+          label: "Número identificación",
+          type: "text",
+          required: true,
+          placeholder: "Número",
+        },
         { key: "phone", label: "Teléfono", type: "text", placeholder: "Teléfono" },
         { key: "email", label: "Email", type: "text", placeholder: "correo@ejemplo.com" },
         { key: "birth_date", label: "Fecha de nacimiento", type: "date", placeholder: "" },
         { key: "address", label: "Dirección", type: "text", placeholder: "Dirección" },
-        { key: "administrative_notes", label: "Notas administrativas", type: "textarea", placeholder: "Notas" },
+        {
+          key: "administrative_notes",
+          label: "Notas administrativas",
+          type: "textarea",
+          placeholder: "Observaciones administrativas relevantes",
+        },
       ];
     },
     canDeletePatient() {
@@ -127,6 +204,20 @@ export default {
     this.loadPatients({});
   },
   methods: {
+    getFullName(item) {
+      return `${item.first_name || ""} ${item.last_name || ""}`.trim() || "Paciente";
+    },
+    getInitials(item) {
+      const first = (item.first_name || "").trim()[0] || "";
+      const last = (item.last_name || "").trim()[0] || "";
+      return (first + last).toUpperCase() || "P";
+    },
+    formatDate(value) {
+      if (!value) return "-";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return value;
+      return new Intl.DateTimeFormat("es-CO", { dateStyle: "medium" }).format(date);
+    },
     async loadPatients(filters) {
       this.loading = true;
       this.error = "";
@@ -175,7 +266,15 @@ export default {
       this.detailOpen = true;
     },
     treatmentStatusLabel(status) {
-      return ({ planned: "Planificado", active: "Activo", paused: "Pausado", completed: "Finalizado", cancelled: "Cancelado" })[status] || status;
+      return (
+        {
+          planned: "Planificado",
+          active: "Activo",
+          paused: "Pausado",
+          completed: "Finalizado",
+          cancelled: "Cancelado",
+        }[status] || status
+      );
     },
     formatDateTime(value) {
       if (!value) return "Sin fecha";
@@ -202,40 +301,90 @@ export default {
   },
 };
 </script>
+
 <style scoped>
-.patients-page { width: 100%; max-width: 1440px; box-sizing: border-box; padding: clamp(1rem, 2vw, 1.75rem); color: var(--color-text); margin: 0 auto; }
-.page-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; }
-.eyebrow { margin:0; color:var(--color-text-muted); text-transform:uppercase; font-size:.75rem; letter-spacing:.12em; }
-h1,h2 { margin:.25rem 0 1rem; }
-.patient-table { border:1px solid var(--color-border); border-radius:var(--radius-md); overflow:hidden; background:var(--color-surface); }
-.patient-row { display:grid; grid-template-columns:minmax(180px,1.4fr) minmax(120px,1fr) minmax(140px,1fr) 90px auto; gap:.65rem; align-items:center; padding:.65rem .85rem; border-top:1px solid var(--color-border); }
-.patient-row:not(.patient-head):nth-child(odd) { background:var(--color-background); }
-.patient-head { border-top:0; background:var(--color-background); color:var(--color-text-muted); font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
-.patient-name { text-align:left; background:transparent; color:var(--color-primary); padding:.25rem; }
-.actions { display:flex; gap:.5rem; }
-.actions button,.confirm-actions button { padding:.55rem .7rem; }
-.status { font-weight:700; }
-.status.active { color:var(--color-success); }.status.inactive { color:var(--color-danger-soft); }
-.danger { background:var(--color-danger-soft) !important; color:var(--color-text-primary) !important; }
-.primary { background:var(--color-primary); color:white; }
-.state { padding:1.25rem; text-align:center; background:var(--color-surface); border-radius:10px; }
-.confirm-actions { display:flex; justify-content:flex-end; gap:.75rem; }
-.patient-treatment-summary { margin-top:1.25rem; padding:1rem; background:var(--color-surface-secondary); border-radius:10px; }
-.summary-heading { display:flex; justify-content:space-between; align-items:center; gap:.75rem; }
-.summary-heading h3,.patient-treatment-summary h3 { margin:.4rem 0; }
-.patient-treatment-card { display:flex; justify-content:space-between; gap:.75rem; padding:.55rem 0; border-top:1px solid var(--color-border); }
-.patient-treatment-summary li { margin:.4rem 0; }
-.warning { color:var(--color-warning); font-weight:700; }
-.muted { color:var(--color-text-muted); }
-@media (max-width: 760px) {
-  .patients-page { padding:1rem; }
-  .page-heading { align-items:flex-end; }
-  .filters { grid-template-columns:1fr; }
-  .patient-head { display:none; }
-  .patient-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.4rem .75rem; padding:.85rem; }
-  .patient-name { grid-column:1/-1; font-weight:700; }
-  .patient-row > span::before { content:attr(data-label); display:block; color:var(--color-text-muted); font-size:.72rem; }
-  .patient-row .actions { grid-column:1/-1; }
-  .patient-row .actions button { flex:1; }
+.patient-cell-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 2px 4px;
+  min-height: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.patient-cell-btn:hover {
+  background: transparent;
+}
+
+.patient-cell-btn:hover strong {
+  color: var(--color-primary);
+}
+
+.patient-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--color-brand-700), var(--color-brand-500));
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.patient-cell-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.patient-cell-text strong {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  transition: color 0.15s ease;
+}
+
+.patient-cell-text small {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.patient-id-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-secondary);
+  border: 1px solid var(--color-border);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.patient-id-type {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.patient-email {
+  color: var(--color-text-secondary);
+  font-size: 0.84rem;
+}
+
+.muted {
+  color: var(--color-text-muted);
 }
 </style>
