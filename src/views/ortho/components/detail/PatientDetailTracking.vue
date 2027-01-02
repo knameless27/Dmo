@@ -423,9 +423,12 @@ export default {
       try {
         const response = await clinicalDocumentsApi.getClinicalDocuments({
           patient_id: this.patient.id,
+          latest: false,
+          per_page: 100,
         });
-        const list = response?.data ?? response;
-        this.documents = Array.isArray(list) ? list : [];
+        const data = response?.data?.data ?? response?.data ?? response;
+        const list = Array.isArray(data) ? data : data?.data || [];
+        this.documents = list;
         this.loadMediaPreviews(this.documents);
       } catch (err) {
         this.error = err?.userMessage || "No fue posible cargar los documentos clínicos.";

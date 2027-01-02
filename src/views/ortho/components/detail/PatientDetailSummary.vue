@@ -36,6 +36,15 @@
         </div>
       </div>
     </div>
+    <section v-if="patient.medical_record_accessible" class="patient-medical-record">
+      <h3>Historial médico</h3>
+      <dl>
+        <div v-for="field in medicalFields" :key="field.key">
+          <dt>{{ field.label }}</dt>
+          <dd>{{ patient[field.key] || emptyMedicalValue(field.key) }}</dd>
+        </div>
+      </dl>
+    </section>
   </div>
 </template>
 
@@ -50,6 +59,17 @@ export default {
     appointments: { type: Array, default: () => [] },
     treatments: { type: Array, default: () => [] },
     payments: { type: Array, default: () => [] },
+  },
+  data() {
+    return {
+      medicalFields: [
+        { key: "allergies", label: "Alergias" },
+        { key: "medical_history", label: "Antecedentes médicos" },
+        { key: "current_medications", label: "Medicamentos actuales" },
+        { key: "relevant_conditions", label: "Enfermedades relevantes" },
+        { key: "clinical_alerts", label: "Alertas clínicas" },
+      ],
+    };
   },
   computed: {
     professional() {
@@ -146,6 +166,9 @@ export default {
     },
   },
   methods: {
+    emptyMedicalValue(key) {
+      return key === "clinical_alerts" ? "Sin alertas registradas" : "Sin información registrada";
+    },
     formatDate(value) {
       if (!value) return "-";
       const date = new Date(value);
@@ -178,6 +201,43 @@ export default {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
+}
+
+.patient-medical-record {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.patient-medical-record h3 {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+}
+
+.patient-medical-record dl {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.patient-medical-record dl div {
+  display: grid;
+  grid-template-columns: minmax(10rem, 0.6fr) 1.4fr;
+  gap: 12px;
+}
+
+.patient-medical-record dt {
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.patient-medical-record dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .patient-detail-summary__card {
@@ -288,6 +348,11 @@ export default {
 @media (max-width: 480px) {
   .patient-detail-summary__grid {
     grid-template-columns: 1fr;
+  }
+
+  .patient-medical-record dl div {
+    grid-template-columns: 1fr;
+    gap: 4px;
   }
 }
 </style>

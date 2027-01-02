@@ -81,10 +81,6 @@
       </label>
     </section>
 
-    <p v-if="optionsError" class="agenda-error" role="alert">
-      {{ optionsError }}
-    </p>
-
     <section class="agenda-mobile-day" aria-label="Citas del día">
       <div class="mobile-day-heading">
         <h2>{{ formatDayHeading(selectedDate) }}</h2>
@@ -99,12 +95,6 @@
         v-if="dailyLoading"
         kind="loading"
         message="Cargando citas..."
-      />
-      <StateMessage v-else-if="dailyError" kind="error" :message="dailyError" />
-      <StateMessage
-        v-else-if="dailyAppointments.length === 0"
-        kind="empty"
-        message="No hay citas para este día."
       />
       <div v-else class="daily-appointments">
         <article
@@ -192,6 +182,10 @@
       @status="updateStatus"
       @cancel="openCancel"
       @select-appointment="selectHistoryAppointment"
+      @start-encounter="startEncounter"
+      :starting-encounter="startingEncounter"
+      :encounter-start-error="encounterStartError"
+      :timezone="businessTimezone"
     />
 
     <AgendaCancelAppointment
@@ -215,6 +209,7 @@ import MainDatePicker from "@/components/MainDatePicker.vue";
 import MainDropdown from "@/components/MainDropdown.vue";
 import StateMessage from "@/components/StateMessage.vue";
 import appointmentApi from "api/agenda/index.js";
+import encountersApi from "api/encounters/index.js";
 import businessApi from "api/business/index.js";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import esLocale from "@fullcalendar/core/locales/es";
@@ -261,12 +256,12 @@ export default {
       services: [],
       filters: { professional_ids: [], service_id: "", status: "" },
       selectedDate: DateTime.now().setZone(TIME_ZONE).toISODate(),
+      businessTimezone: TIME_ZONE,
       businessHours: null,
       calendarHeight: "auto",
       loading: false,
       dailyLoading: false,
-      dailyError: "",
-      optionsError: "",
+      timezoneWarning: "",
       formOpen: false,
       detailOpen: false,
       cancelOpen: false,
@@ -274,6 +269,8 @@ export default {
       detailError: "",
       patientHistoryLoading: false,
       patientHistoryError: "",
+      startingEncounter: false,
+      encounterStartError: "",
       detailRequestSequence: 0,
       saving: false,
       formMode: "create",
@@ -440,7 +437,6 @@ export default {
       };
     },
     async loadOptions() {
-      this.optionsError = "";
       try {
         const [professionalResponse, serviceResponse] = await Promise.all([
           professionalApi.getProfessionals({ per_page: 100 }),
@@ -450,10 +446,6 @@ export default {
         this.services = responseList(serviceResponse);
         this.$nextTick(this.refreshCalendars);
       } catch (error) {
-        this.optionsError =
-          error.userMessage ||
-          error.response?.data?.message ||
-          "No fue posible cargar profesionales y servicios.";
         showErrorToast(
           error,
           "No fue posible cargar profesionales y servicios.",
@@ -461,6 +453,7 @@ export default {
       }
     },
     async loadBusinessSettings() {
+      this.timezoneWarning = "";
       try {
         const response = await businessApi.list();
         const businesses = response.data?.data || response.data || [];
@@ -469,17 +462,25 @@ export default {
           businesses.find((item) => String(item.id) === String(businessId)) ||
           businesses[0];
         if (business) {
+          this.businessTimezone = business.timezone || TIME_ZONE;
           this.businessHours = business.business_hours || null;
           this.selectedDate = DateTime.now()
-            .setZone(business.timezone || TIME_ZONE)
+            .setZone(this.businessTimezone)
             .toISODate();
           this.$nextTick(() => {
             this.selectedDateChanged();
             this.scrollCalendarsToOpening();
           });
+        } else {
+          this.timezoneWarning = "No se encontró la clínica activa; se usará America/Bogota.";
         }
       } catch (error) {
         this.businessHours = null;
+        this.timezoneWarning = `${
+          error.userMessage ||
+          error.response?.data?.message ||
+          "No fue posible leer la zona horaria de la clínica."
+        } Se usará America/Bogota.`;
       }
     },
     queryFilters(professional = null) {
@@ -662,7 +663,6 @@ export default {
     },
     async loadDailyAppointments() {
       this.dailyLoading = true;
-      this.dailyError = "";
       try {
         const day = DateTime.fromISO(this.selectedDate, { zone: TIME_ZONE });
         const response = await appointmentApi.getAppointments({
@@ -681,10 +681,6 @@ export default {
             ),
         );
       } catch (error) {
-        this.dailyError =
-          error.userMessage ||
-          error.response?.data?.message ||
-          "No fue posible cargar las citas de este día.";
         showErrorToast(error, "No fue posible cargar las citas de este día.");
       } finally {
         this.dailyLoading = false;
@@ -836,6 +832,7 @@ export default {
       this.detailOpen = true;
       this.detailLoading = true;
       this.detailError = "";
+      this.encounterStartError = "";
       this.detail = appointment || {};
       try {
         const response = await appointmentApi.getAppointment(appointment.id);
@@ -853,6 +850,37 @@ export default {
           this.detailLoading = false;
           if (loadPatientHistory) this.patientHistoryLoading = false;
         }
+      }
+    },
+    async startEncounter() {
+      if (!this.detail?.id || this.startingEncounter) return;
+      this.startingEncounter = true;
+      this.encounterStartError = "";
+      try {
+        const response = await encountersApi.startFromAppointment(this.detail.id);
+        const encounter = responseItem(response);
+        if (!encounter?.id) throw new Error("El servidor no devolvió la visita iniciada.");
+        const date = this.detail.starts_at
+          ? DateTime.fromISO(this.detail.starts_at, { setZone: true })
+              .setZone(this.businessTimezone)
+              .toISODate()
+          : this.selectedDate;
+        this.detailOpen = false;
+        await this.$router.push({
+          path: `/ortho/encounters/${encounter.id}`,
+          query: { date },
+        });
+        this.showSuccessToast(
+          response?.data?.message || "Consulta iniciada o visita existente recuperada.",
+        );
+      } catch (error) {
+        this.encounterStartError = this.errorMessage(
+          error,
+          "No fue posible iniciar la consulta. La cita permanece abierta.",
+        );
+        showErrorToast(error, "No fue posible iniciar la consulta.");
+      } finally {
+        this.startingEncounter = false;
       }
     },
     selectHistoryAppointment(appointment) {

@@ -13,6 +13,7 @@ import TreatmentsView from "@/views/ortho/TreatmentsView.vue";
 import TreatmentDetailView from "@/views/ortho/TreatmentDetailView.vue";
 import AccessStateView from "@/views/AccessStateView.vue";
 import EncountersView from "@/views/ortho/EncountersView.vue";
+import EncounterDetailView from "@/views/ortho/EncounterDetailView.vue";
 import ProceduresView from "@/views/ortho/ProceduresView.vue";
 import ConsentsView from "@/views/ortho/ConsentsView.vue";
 import DashboardView from "@/views/ortho/DashboardView.vue";
@@ -59,6 +60,7 @@ const routes = [
   { path: "/ortho/treatments", component: TreatmentsView, meta: { requiresAuth: true } },
   { path: "/ortho/treatments/:id", component: TreatmentDetailView, meta: { requiresAuth: true } },
   { path: "/ortho/encounters", component: EncountersView, meta: { requiresAuth: true } },
+  { path: "/ortho/encounters/:id", component: EncounterDetailView, meta: { requiresAuth: true } },
   { path: "/ortho/procedures", component: ProceduresView, meta: { requiresAuth: true } },
   { path: "/ortho/consents", component: ConsentsView, meta: { requiresAuth: true } },
   { path: "/login", component: LoginForm },

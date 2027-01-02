@@ -20,6 +20,33 @@ const createPatient = (data) =>
 const updatePatient = (id, data) =>
   defaultMethod({ data, method: "put", endpoint: "ortho/patients", id });
 
+const getPatientRepresentatives = (patientId) =>
+  defaultMethod({
+    method: "get",
+    endpoint: `ortho/patients/${patientId}/representatives`,
+  });
+
+const createPatientRepresentative = (patientId, data) =>
+  defaultMethod({
+    data,
+    method: "post",
+    endpoint: `ortho/patients/${patientId}/representatives`,
+  });
+
+const updatePatientRepresentative = (patientId, representativeId, data) =>
+  defaultMethod({
+    data,
+    method: "patch",
+    endpoint: `ortho/patients/${patientId}/representatives/${representativeId}`,
+  });
+
+const changePatientRepresentativeStatus = (patientId, representativeId, status) =>
+  defaultMethod({
+    data: { status },
+    method: "patch",
+    endpoint: `ortho/patients/${patientId}/representatives/${representativeId}/status`,
+  });
+
 const changePatientStatus = (id, status) =>
   defaultMethod({
     data: { status },
@@ -35,6 +62,10 @@ export default {
   getPatient,
   createPatient,
   updatePatient,
+  getPatientRepresentatives,
+  createPatientRepresentative,
+  updatePatientRepresentative,
+  changePatientRepresentativeStatus,
   changePatientStatus,
   deletePatient,
 };

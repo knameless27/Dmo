@@ -1,5 +1,8 @@
 <template>
   <main class="patients-page">
+    <p v-if="medicalPermissionError" class="medical-permission-notice" role="status">
+      No se pudo confirmar el permiso para editar historial médico; los campos clínicos se mantienen ocultos.
+    </p>
     <LumiiDefaultViewTable
       ref="crudTable"
       eyebrow="LUMII · Gestión clínica"
@@ -81,6 +84,8 @@
 
 <script>
 import patientApi from "api/patient/index.js";
+import businessApi from "api/business/index.js";
+import { getActiveBusinessId } from "auth_store/main.js";
 import { showErrorToast } from "api/errors.js";
 import { getUser, isPlatformSuperadmin } from "@/store/auth/main.js";
 import LumiiBadge from "@/components/LumiiBadge.vue";
@@ -106,6 +111,8 @@ export default {
       detailPatientId: null,
       statusOpen: false,
       statusTarget: null,
+      medicalFieldsAccessible: false,
+      medicalPermissionError: "",
     };
   },
   computed: {
@@ -156,7 +163,7 @@ export default {
       ];
     },
     patientFormFields() {
-      return [
+      const fields = [
         { key: "first_name", label: "Nombre", type: "text", required: true, placeholder: "Nombres" },
         { key: "last_name", label: "Apellido", type: "text", required: true, placeholder: "Apellidos" },
         {
@@ -184,13 +191,23 @@ export default {
         { key: "email", label: "Email", type: "text", placeholder: "correo@ejemplo.com" },
         { key: "birth_date", label: "Fecha de nacimiento", type: "date", placeholder: "" },
         { key: "address", label: "Dirección", type: "text", placeholder: "Dirección" },
-        {
-          key: "administrative_notes",
-          label: "Notas administrativas",
-          type: "textarea",
-          placeholder: "Observaciones administrativas relevantes",
-        },
       ];
+      if (this.medicalFieldsAccessible) {
+        fields.push(
+          { key: "allergies", label: "Alergias", type: "textarea", placeholder: "Alergias conocidas o No registra" },
+          { key: "medical_history", label: "Antecedentes médicos", type: "textarea", placeholder: "Antecedentes relevantes" },
+          { key: "current_medications", label: "Medicamentos actuales", type: "textarea", placeholder: "Medicamentos actuales" },
+          { key: "relevant_conditions", label: "Enfermedades relevantes", type: "textarea", placeholder: "Enfermedades relevantes" },
+          { key: "clinical_alerts", label: "Alertas clínicas", type: "textarea", placeholder: "Alertas importantes para la atención" },
+        );
+      }
+      fields.push({
+        key: "administrative_notes",
+        label: "Notas administrativas",
+        type: "textarea",
+        placeholder: "Observaciones administrativas relevantes",
+      });
+      return fields;
     },
     canDeletePatient() {
       const user = getUser();
@@ -200,10 +217,40 @@ export default {
       return roles.includes("owner") || roles.includes("admin");
     },
   },
+  watch: {
+    "$route.query.patient_id": {
+      immediate: true,
+      handler(patientId) {
+        if (patientId) {
+          this.detailPatientId = patientId;
+          this.detailOpen = true;
+        }
+      },
+    },
+  },
   created() {
     this.loadPatients({});
+    this.loadMedicalCapabilities();
   },
   methods: {
+    async loadMedicalCapabilities() {
+      try {
+        const businessesResponse = await businessApi.list();
+        const businesses = businessesResponse?.data?.data || businessesResponse?.data || [];
+        const activeBusiness = businesses.find(
+          (business) => String(business.id) === String(getActiveBusinessId())
+        );
+        if (!activeBusiness?.id) throw new Error("No se encontró la clínica activa.");
+        const capabilitiesResponse = await businessApi.capabilities(activeBusiness.id);
+        const role = activeBusiness?.pivot?.role || activeBusiness?.role;
+        const capabilities = capabilitiesResponse?.data?.data || capabilitiesResponse?.data || {};
+        this.medicalFieldsAccessible = Boolean(
+          role && capabilities[role]?.includes("patients.medical.manage")
+        );
+      } catch {
+        this.medicalPermissionError = "No fue posible consultar los permisos del historial médico.";
+      }
+    },
     getFullName(item) {
       return `${item.first_name || ""} ${item.last_name || ""}`.trim() || "Paciente";
     },
@@ -301,6 +348,15 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.medical-permission-notice {
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+</style>
 
 <style scoped>
 .patient-cell-btn {

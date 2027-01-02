@@ -3,9 +3,9 @@
     <header class="page-heading"><div><p class="eyebrow">Documentos clínicos</p><h1>Consentimientos</h1><p>Plantillas versionadas y evidencias asociadas a visitas.</p></div><button class="primary" @click="openEditor()"><LumiiIcon name="plus" label="Nueva plantilla" /> Nueva plantilla</button></header>
     <StateMessage kind="warning" message="La firma dibujada no equivale a una firma electrónica certificada ni acredita identidad." />
     <div class="tabs" role="tablist" aria-label="Secciones de consentimientos"><button :aria-selected="tab==='templates'" role="tab" @click="tab='templates'">Plantillas</button><button :aria-selected="tab==='records'" role="tab" @click="tab='records'">Firmados y estados</button></div>
-    <template v-if="tab==='templates'"><div class="filters"><input v-model="query" type="search" aria-label="Buscar plantilla" placeholder="Buscar plantilla"><select v-model="statusFilter" aria-label="Filtrar plantillas"><option value="">Todas</option><option value="active">Activas</option><option value="inactive">Inactivas</option></select></div><StateMessage v-if="loading" kind="loading" message="Cargando plantillas..."/><StateMessage v-else-if="error" kind="error" :message="error"/><StateMessage v-else-if="filteredTemplates.length===0" kind="empty" message="No hay plantillas para estos filtros."/><section v-else class="cards"><article v-for="template in filteredTemplates" :key="template.id" class="card"><h2>{{ template.name }}</h2><p>Versión {{ template.version }} · {{ template.active?'Activa':'Inactiva' }} · {{ template.mandatory?'Obligatorio':'Opcional' }}</p><p>{{ template.body }}</p><div class="actions"><button @click="preview=template">Vista previa</button><button @click="openEditor(template)">Nueva versión</button><button @click="toggle(template)">{{ template.active?'Desactivar':'Activar' }}</button></div></article></section></template>
-    <template v-else><div class="filters"><input v-model="query" type="search" aria-label="Buscar consentimiento" placeholder="Buscar paciente o plantilla"><select v-model="recordStatus" aria-label="Filtrar estado"><option value="">Todos los estados</option><option value="accepted">Aceptado</option><option value="rejected">Rechazado</option><option value="revoked">Revocado</option><option value="pending">Pendiente</option></select></div><StateMessage v-if="filteredRecords.length===0" kind="empty" message="Todavía no hay consentimientos vinculados a visitas clínicas."/><section v-else class="cards"><article v-for="record in filteredRecords" :key="record.id" class="card"><h2>{{ record.template_name }} · v{{ record.template_version }}</h2><p>Paciente: {{ record.patient_name }} · Firmante: {{ record.signed_by }}</p><p>Fecha: {{ formatDate(record.signed_at) }} · Estado: {{ record.status }}</p><p class="notice">La imagen capturada es evidencia local de interfaz, no una firma digital validada.</p><div class="actions"><button @click="preview=record">Ver snapshot</button><button v-if="record.status==='accepted'" @click="setRecordStatus(record,'revoked')">Marcar revocado</button><button v-if="record.status==='pending'" @click="setRecordStatus(record,'rejected')">Marcar rechazado</button></div></article></section></template>
-    <MainModal :showModal="editorOpen" :defaultButton="false" @close-modal="editorOpen=false"><h2>{{ editor.id?'Crear versión de plantilla':'Nueva plantilla' }}</h2><form class="form" @submit.prevent="saveTemplate"><label>Nombre<input v-model.trim="editor.name" required maxlength="180"></label><label>Versión<input v-model.trim="editor.version" required maxlength="20"></label><label>Texto del documento<textarea v-model="editor.body" rows="9" required maxlength="20000"></textarea></label><label class="choice"><input v-model="editor.mandatory" type="checkbox"> Obligatorio cuando se asocie a un procedimiento</label><label class="choice"><input v-model="editor.active" type="checkbox"> Activo para nuevos encuentros</label><StateMessage v-if="formError" kind="error" :message="formError"/><div class="actions"><button type="button" @click="editorOpen=false">Cancelar</button><button class="primary">Guardar plantilla</button></div></form></MainModal>
+    <template v-if="tab==='templates'"><div class="filters"><input v-model="query" type="search" aria-label="Buscar plantilla" placeholder="Buscar plantilla"><select v-model="statusFilter" aria-label="Filtrar plantillas"><option value="">Todas</option><option value="active">Activas</option><option value="inactive">Inactivas</option></select></div><StateMessage v-if="loading" kind="loading" message="Cargando plantillas..."/><StateMessage v-else-if="error" kind="error" :message="error"/><StateMessage v-else-if="filteredTemplates.length===0" kind="empty" message="No hay plantillas para estos filtros."/><section v-else class="cards"><article v-for="template in filteredTemplates" :key="template.id" class="card"><h2>{{ template.name }}</h2><p>Versión {{ template.version }} · {{ template.active?'Activa':'Inactiva' }} · {{ template.mandatory?'Política clínica obligatoria':'Sin política global' }}</p><p>Procedimientos: {{ template.procedureNames || 'Sin asociaciones' }}</p><p>{{ template.body }}</p><div class="actions"><button @click="preview=template">Vista previa</button><button @click="openEditor(template)">Nueva versión</button><button @click="toggle(template)">{{ template.active?'Desactivar':'Activar' }}</button></div></article></section></template>
+    <template v-else><div class="filters"><input v-model="query" type="search" aria-label="Buscar consentimiento" placeholder="Buscar paciente o plantilla"><select v-model="recordStatus" aria-label="Filtrar estado"><option value="">Todos los estados</option><option value="accepted">Aceptado</option><option value="rejected">Rechazado</option><option value="revoked">Revocado</option></select></div><StateMessage v-if="filteredRecords.length===0" kind="empty" message="Todavía no hay consentimientos vinculados a visitas clínicas."/><section v-else class="cards"><article v-for="record in filteredRecords" :key="record.id" class="card"><h2>{{ record.template_name }} · v{{ record.template_version }}</h2><p>Paciente: {{ record.patient_name }} · Firmante: {{ record.signed_by }}<span v-if="record.representative_relationship"> · Representante: {{ record.representative_relationship }}<span v-if="record.representative_kinship"> ({{ record.representative_kinship }})</span></span></p><p>Tipo: {{ record.signature_type }} · Fecha: {{ formatDate(record.signed_at) }} · Estado: {{ record.status }}</p><p v-if="record.status_reason">Motivo: {{ record.status_reason }}</p><p class="notice">La imagen capturada es evidencia local de interfaz, no verifica identidad ni equivale a firma electrónica certificada.</p><div class="actions"><button @click="preview=record">Ver snapshot</button><button v-if="record.status==='accepted'" @click="setRecordStatus(record,'revoked')">Marcar revocado</button></div></article></section></template>
+    <MainModal :showModal="editorOpen" :defaultButton="false" @close-modal="editorOpen=false"><h2>{{ editor.id?'Crear versión de plantilla':'Nueva plantilla' }}</h2><form class="form" @submit.prevent="saveTemplate"><label>Nombre<input v-model.trim="editor.name" required maxlength="180"></label><label>Versión siguiente<input :value="editor.version" readonly></label><label>Texto del documento<textarea v-model="editor.body" rows="9" required maxlength="20000"></textarea></label><label class="choice"><input v-model="editor.mandatory" type="checkbox"> Requerida por política clínica en todos los encuentros</label><fieldset><legend>Procedimientos aplicables</legend><label v-for="procedure in procedures" :key="procedure.id" class="choice"><input v-model="editor.procedureIds" type="checkbox" :value="procedure.id">{{ procedure.name }}{{ procedure.status ? '' : ' (inactivo)' }}</label><p v-if="procedures.length===0" class="notice">No hay procedimientos disponibles.</p></fieldset><label class="choice"><input v-model="editor.active" type="checkbox"> Activa para nuevos encuentros</label><StateMessage v-if="formError" kind="error" :message="formError"/><div class="actions"><button type="button" @click="editorOpen=false">Cancelar</button><button class="primary">Guardar plantilla</button></div></form></MainModal>
     <MainModal :showModal="Boolean(preview)" :defaultButton="false" @close-modal="preview=null"><article v-if="preview" class="document-preview"><h2>{{ preview.name || preview.template_name }}</h2><p>Paciente: {{ preview.patient_name || 'Vista previa · Nombre del paciente' }}</p><p>Fecha: {{ formatDate(preview.signed_at || new Date().toISOString()) }}</p><p class="body">{{ preview.content_snapshot || preview.body }}</p><p>Versión {{ preview.template_version || preview.version }} · {{ preview.status||'Borrador' }}</p><img v-if="preview.signature_data" :src="preview.signature_data" alt="Firma manuscrita capturada en modo demostración"><div class="actions no-print"><button @click="print">Imprimir</button><button @click="exportSnapshot(preview)">Exportar JSON</button></div></article></MainModal>
   </main>
 </template>
@@ -14,6 +14,7 @@
 import consentTemplatesApi from "api/consent-templates/index.js";
 import consentsApi from "api/consents/index.js";
 import patientApi from "api/patient/index.js";
+import proceduresApi from "api/procedures/index.js";
 import MainModal from "@/components/MainModal.vue";
 import { showErrorToast } from "api/errors.js";
 import StateMessage from "@/components/StateMessage.vue";
@@ -25,6 +26,7 @@ export default {
       templates: [],
       consents: [],
       patients: [],
+      procedures: [],
       loading: true,
       error: "",
       formError: "",
@@ -58,20 +60,38 @@ export default {
   },
   methods: {
     blank() {
-      return { id: "", name: "", version: "1.0", body: "", active: true, mandatory: false };
+      return {
+        id: "",
+        name: "",
+        version: "1.0",
+        body: "",
+        active: true,
+        mandatory: false,
+        procedureIds: [],
+      };
+    },
+    nextVersion(value) {
+      const parts = String(value || "1.0").split(".");
+      const last = parts.length - 1;
+      const parsed = Number(parts[last]);
+      parts[last] = String((Number.isInteger(parsed) ? parsed : 0) + 1);
+      return parts.join(".");
     },
     async load() {
       this.loading = true;
       this.error = "";
       try {
-        const [tplRes, conRes, patRes] = await Promise.all([
-          consentTemplatesApi.getConsentTemplates(),
-          consentsApi.getConsents(),
+          const [tplRes, conRes, patRes, procedureRes] = await Promise.all([
+          consentTemplatesApi.getConsentTemplates({ per_page: 100 }),
+          consentsApi.getConsents({ per_page: 100 }),
           patientApi.getPatients({ per_page: 100 }),
+            proceduresApi.getProcedures({ per_page: 100 }),
         ]);
         const tplList = tplRes.data?.data || tplRes.data || [];
         const conList = conRes.data?.data || conRes.data || [];
         const patList = patRes.data?.data || patRes.data || [];
+          const procedureList = procedureRes.data?.data || procedureRes.data || [];
+          this.procedures = Array.isArray(procedureList) ? procedureList : procedureList.data || [];
         const patientById = {};
         patList.forEach((p) => { patientById[p.id] = p; });
 
@@ -83,20 +103,26 @@ export default {
           active: t.status,
           mandatory: t.required,
           status: t.status,
+          procedureIds: (t.procedures || []).map((procedure) => procedure.id),
+          procedureNames: (t.procedures || []).map((procedure) => procedure.name).join(", "),
         }));
         this.consents = conList.map((c) => {
           const patient = patientById[c.patient_id] || {};
           const template = this.templates.find((t) => t.id === c.template_id) || {};
           return {
             id: c.id,
-            template_name: template.name || "Plantilla",
+            template_name: c.template_name_snapshot || template.name || "Plantilla",
             template_version: c.template_version_snapshot,
             patient_name: patient.full_name || `${patient.first_name || ""} ${patient.last_name || ""}`.trim() || "Paciente",
             signed_by: c.signed_by,
+            signature_type: c.signature_type,
+            representative_relationship: c.representative_relationship_snapshot || "",
+            representative_kinship: c.representative_kinship_snapshot || "",
             signed_at: c.signed_at,
             status: c.status,
             content_snapshot: c.content_snapshot,
             signature_data: c.signature_data,
+            status_reason: c.status_reason,
           };
         });
       } catch (error) {
@@ -107,7 +133,12 @@ export default {
     },
     openEditor(template) {
       this.editor = template
-        ? { ...template, body: template.body || "", version: String(template.version || "1.0") }
+        ? {
+            ...template,
+            body: template.body || "",
+            version: this.nextVersion(template.version),
+            procedureIds: [...(template.procedureIds || [])],
+          }
         : this.blank();
       this.formError = "";
       this.editorOpen = true;
@@ -124,6 +155,7 @@ export default {
         content: this.editor.body.trim(),
         required: !!this.editor.mandatory,
         status: !!this.editor.active,
+        procedure_ids: this.editor.procedureIds,
       };
       try {
         if (this.editor.id) {

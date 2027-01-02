@@ -1,140 +1,805 @@
 <template>
-  <main class="clinical-page">
+  <main class="encounters-page">
     <header class="page-heading">
-      <div><p class="eyebrow">Módulo clínico</p><h1>Visitas clínicas</h1><p>Encuentros independientes de la agenda, con historial por paciente.</p></div>
-      <button class="primary" @click="openCreate"><LumiiIcon name="plus" label="Nueva visita" /> Nueva visita</button>
+      <div>
+        <p class="eyebrow">LUMII · Módulo clínico</p>
+        <h1>Visitas clínicas</h1>
+        <p>Consulta las atenciones registradas para tu clínica.</p>
+      </div>
+      <button type="button" class="walk-in-button" @click="openWalkIn">
+        Iniciar visita walk-in
+      </button>
     </header>
-    <StateMessage kind="success" message="Modo demostración: los datos se guardan localmente y no se envían al backend." />
-    <div class="filters"><label>Buscar<input v-model="query" type="search" placeholder="Paciente, motivo o profesional" /></label><label>Paciente<select v-model="patientFilter"><option value="">Todos los pacientes</option><option v-for="p in patients" :key="p.id" :value="p.id">{{ p.name }}</option></select></label><label>Estado<select v-model="statusFilter"><option value="">Todos</option><option value="programado">Programado</option><option value="en_curso">En curso</option><option value="completado">Completado</option><option value="cancelado">Cancelado</option><option value="no_se_presento">No se presentó</option></select></label></div>
-    <StateMessage v-if="loading" kind="loading" message="Cargando visitas..." />
-    <StateMessage v-else-if="error" kind="error" :message="error" />
-    <StateMessage v-else-if="filtered.length === 0" kind="empty" message="No hay visitas que coincidan con los filtros." />
-    <section v-else class="visit-list" aria-label="Historial de visitas">
-      <article v-for="visit in filtered" :key="visit.id" class="visit-card">
-        <header><div><h2>{{ patientName(visit.patient_id) }}</h2><time>{{ formatDate(visit.encounter_date) }}</time></div><span class="badge">{{ statusLabel(visit.status) }}</span></header>
-        <p><strong>Motivo:</strong> {{ visit.reason }}</p><p><strong>Profesional:</strong> {{ professionalName(visit.professional_id) }}</p>
-        <p><strong>Procedimientos:</strong> {{ namesFor(visit.procedure_ids, procedures) || 'Ninguno asociado' }}</p>
-        <p v-if="visit.treatment"><strong>Tratamiento asociado:</strong> {{ visit.treatment }}</p>
-        <p v-if="visit.medications"><strong>Medicamentos:</strong> {{ visit.medications }}</p>
-        <p class="notes">{{ visit.clinical_notes || 'Sin notas clínicas.' }}</p>
-        <div class="actions"><button @click="edit(visit)"><LumiiIcon name="edit" /> Editar</button><button @click="startConsent(visit)"><LumiiIcon name="consent" /> Nuevo consentimiento</button><button class="danger" :disabled="visit.status === 'completado'" @click="complete(visit)"><LumiiIcon name="success" /> Completar visita</button></div>
-        <div v-if="consentsFor(visit.id).length" class="consent-list"><strong>Consentimientos de esta visita</strong><span v-for="consent in consentsFor(visit.id)" :key="consent.id">{{ consent.template_name }} · {{ consent.status }} · {{ formatDate(consent.signed_at) }}</span></div>
-      </article>
+
+    <div v-if="walkInOpen" class="walk-in-backdrop" @click.self="closeWalkIn">
+      <section
+        class="walk-in-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="walk-in-title"
+      >
+        <header class="walk-in-modal__header">
+          <div>
+            <p class="eyebrow">NUEVA ATENCIÓN</p>
+            <h2 id="walk-in-title">Iniciar visita walk-in</h2>
+          </div>
+          <button type="button" aria-label="Cerrar" @click="closeWalkIn">×</button>
+        </header>
+        <form class="walk-in-form" @submit.prevent="submitWalkIn">
+          <label>
+            <span>Buscar paciente</span>
+            <div class="patient-search">
+              <input
+                v-model.trim="walkInPatientSearch"
+                type="search"
+                placeholder="Nombre o identificación"
+                @keyup.enter.prevent="searchWalkInPatients"
+              >
+              <button type="button" :disabled="walkInPatientsLoading" @click="searchWalkInPatients">
+                {{ walkInPatientsLoading ? "Buscando..." : "Buscar" }}
+              </button>
+            </div>
+          </label>
+          <label>
+            <span>Paciente</span>
+            <select v-model.number="walkInForm.patient_id" required>
+              <option value="">Selecciona un paciente</option>
+              <option v-for="patient in walkInPatients" :key="patient.id" :value="patient.id">
+                {{ walkInPatientName(patient) }}
+                <template v-if="patient.identification_number"> · {{ patient.identification_number }}</template>
+              </option>
+            </select>
+          </label>
+          <label v-if="businessRole !== 'professional'">
+            <span>Profesional <template v-if="businessRole !== 'professional'">(opcional)</template></span>
+            <select v-model.number="walkInForm.professional_id">
+              <option value="">Sin asignar (opcional)</option>
+              <option v-for="person in walkInProfessionals" :key="person.id" :value="person.id">
+                {{ person.name }}
+              </option>
+            </select>
+          </label>
+          <p v-else class="walk-in-assignment">
+            Se asignará a tu ficha profesional activa.
+          </p>
+          <label>
+            <span>Tipo de visita</span>
+            <select v-model.number="walkInForm.encounter_type_id" required>
+              <option value="">Selecciona un tipo</option>
+              <option v-for="type in types" :key="type.id" :value="type.id">
+                {{ type.name }}
+              </option>
+            </select>
+          </label>
+          <p v-if="walkInPatientsError" class="walk-in-error" role="alert">{{ walkInPatientsError }}</p>
+          <p v-if="walkInError" class="walk-in-error" role="alert">{{ walkInError }}</p>
+          <footer class="walk-in-actions">
+            <button type="button" class="secondary-button" :disabled="walkInSaving" @click="closeWalkIn">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              :disabled="walkInSaving || !walkInForm.patient_id || !walkInForm.encounter_type_id"
+            >
+              {{ walkInSaving ? "Iniciando..." : "Iniciar consulta" }}
+            </button>
+          </footer>
+        </form>
+      </section>
+    </div>
+
+    <section class="date-navigation" aria-label="Fecha de visitas">
+      <button type="button" aria-label="Día anterior" @click="moveDate(-1)">‹</button>
+      <label>
+        <span>Visitas del día</span>
+        <input v-model="filters.date" type="date" @change="applyFilters">
+      </label>
+      <button type="button" aria-label="Día siguiente" @click="moveDate(1)">›</button>
+      <button type="button" class="today-button" @click="goToday">Hoy</button>
     </section>
 
-    <MainModal :showModal="formOpen" :defaultButton="false" @close-modal="formOpen = false">
-      <h2>{{ form.id ? 'Editar visita clínica' : 'Registrar visita clínica' }}</h2>
-      <form class="form" @submit.prevent="saveVisit">
-        <label>Paciente<select v-model="form.patient_id" required><option value="" disabled>Selecciona un paciente</option><option v-for="p in patients" :key="p.id" :value="p.id">{{ p.name }} · {{ p.document }}</option></select></label>
-        <label>Profesional<select v-model="form.professional_id" required><option value="" disabled>Selecciona un profesional</option><option v-for="p in professionals" :key="p.id" :value="p.id">{{ p.name }}</option></select></label>
-        <label>Fecha y hora<MainDatePicker v-model="form.encounter_date" name="encounter_date" required show-time /></label>
-        <label>Motivo<textarea v-model.trim="form.reason" required maxlength="1000" /></label>
-        <label>Notas clínicas<textarea v-model.trim="form.clinical_notes" rows="5" maxlength="10000" /></label>
-        <fieldset><legend>Procedimientos realizados o planificados</legend><label v-for="procedure in procedures.filter(item => item.active)" :key="procedure.id" class="choice"><input v-model="form.procedure_ids" type="checkbox" :value="procedure.id" />{{ procedure.name }}</label></fieldset>
-        <label>Tratamientos relacionados<input v-model.trim="form.treatment" placeholder="Referencia o descripción" maxlength="500" /></label>
-        <label>Medicamentos relacionados<textarea v-model.trim="form.medications" placeholder="Nombre, dosis indicada y observaciones" maxlength="2000" /></label>
-        <label>Estado<select v-model="form.status"><option value="programado">Programado</option><option value="en_curso">En curso</option><option value="completado">Completado</option><option value="cancelado">Cancelado</option><option value="no_se_presento">No se presentó</option></select></label>
-        <StateMessage v-if="formError" kind="error" :message="formError" />
-        <div class="actions"><button type="button" @click="formOpen = false"><LumiiIcon name="close" /> Cancelar</button><button class="primary" type="submit"><LumiiIcon name="success" /> Guardar visita</button></div>
-      </form>
-    </MainModal>
+    <p v-if="timezoneWarning || optionsError" class="warning-message" role="status">
+      {{ timezoneWarning || optionsError }}
+    </p>
+    <p v-if="selectedEncounterId" class="selected-notice" role="status">
+      La visita iniciada desde agenda está resaltada en la lista.
+    </p>
 
-    <MainModal :showModal="consentOpen" :defaultButton="false" @close-modal="consentOpen = false">
-      <h2>Consentimiento informado</h2>
-      <form class="form" @submit.prevent="saveConsent">
-        <label>Plantilla<select v-model="consent.template_id" required><option value="" disabled>Selecciona una plantilla</option><option v-for="template in templates.filter(item => item.active)" :key="template.id" :value="template.id">{{ template.name }} · v{{ template.version }}</option></select></label>
-        <label>Nombre de quien firma<input v-model.trim="consent.signed_by" required maxlength="180" /></label>
-        <label>Tipo de firmante<select v-model="consent.signature_type"><option>Paciente</option><option>Representante</option><option>Acudiente</option><option>Tutor legal</option></select></label>
-        <label v-for="field in (selectedTemplate?.fields || [])" :key="field">{{ field }}<input v-model="consent.dynamic_values[field]" required></label>
-        <section v-if="selectedTemplate" class="document-preview"><h3>{{ selectedTemplate.name }}</h3><p>Paciente: {{ patientName(activeVisit?.patient_id) }}</p><p>Fecha: {{ formatDate(new Date().toISOString()) }}</p><p>{{ renderTemplate(selectedTemplate) }}</p><small>Versión {{ selectedTemplate.version }} · Se guardará una copia del contenido presentado.</small></section>
-        <SignaturePad @change="consent.signature_data = $event" />
-        <StateMessage v-if="formError" kind="error" :message="formError" />
-        <div class="actions"><button type="button" @click="printConsent">Imprimir vista previa</button><button type="button" @click="consentOpen = false">Cancelar</button><button class="primary" type="submit">Guardar evidencia demo</button></div>
-      </form>
-    </MainModal>
+    <section class="filters" aria-label="Filtros de visitas">
+      <label>
+        <span>Buscar paciente</span>
+        <input
+          v-model.trim="filters.search"
+          type="search"
+          placeholder="Nombre o identificación"
+          @keyup.enter="applyFilters"
+        >
+      </label>
+      <label>
+        <span>Profesional</span>
+        <select v-model="filters.professional_id" @change="applyFilters">
+          <option value="">Todos</option>
+          <option v-for="person in professionals" :key="person.id" :value="String(person.id)">
+            {{ person.name }}
+          </option>
+        </select>
+      </label>
+      <label>
+        <span>Tipo</span>
+        <select v-model="filters.encounter_type_id" @change="applyFilters">
+          <option value="">Todos</option>
+          <option v-for="type in types" :key="type.id" :value="String(type.id)">
+            {{ type.name }}
+          </option>
+        </select>
+      </label>
+      <label>
+        <span>Estado</span>
+        <select v-model="filters.status" @change="applyFilters">
+          <option value="">Todos</option>
+          <option v-for="status in statuses" :key="status.value" :value="status.value">
+            {{ status.label }}
+          </option>
+        </select>
+      </label>
+      <button type="button" class="filter-button" :disabled="loading" @click="applyFilters">
+        Buscar
+      </button>
+    </section>
+
+    <p v-if="error" class="state-message error" role="alert">{{ error }}</p>
+    <p v-else-if="loading" class="state-message" role="status">Cargando visitas...</p>
+    <p v-else-if="encounters.length === 0" class="state-message">
+      No hay visitas para esta fecha y estos filtros.
+    </p>
+
+    <div v-else class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Hora</th>
+            <th scope="col">Paciente</th>
+            <th scope="col">Profesional</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="encounter in encounters"
+            :key="encounter.id"
+            :class="{ 'selected-row': String(encounter.id) === selectedEncounterId }"
+          >
+            <td data-label="Hora">{{ formatTime(encounter.starts_at) }}</td>
+            <td data-label="Paciente">
+              <router-link :to="`/ortho/encounters/${encounter.id}`">
+                {{ patientName(encounter) }}
+              </router-link>
+              <small v-if="encounter.patient?.identification_number">
+                {{ encounter.patient.identification_number }}
+              </small>
+            </td>
+            <td data-label="Profesional">{{ encounter.professional?.name || "Sin asignar" }}</td>
+            <td data-label="Tipo">{{ encounter.type?.name || "Sin tipo" }}</td>
+            <td data-label="Estado">
+              <span class="status-pill" :class="`status-${encounter.state?.name || 'unknown'}`">
+                {{ statusLabel(encounter.state?.name) }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <nav class="pagination" aria-label="Paginación de visitas">
+        <span>{{ total }} visitas · Página {{ currentPage }} de {{ lastPage }}</span>
+        <div>
+          <button type="button" :disabled="loading || currentPage <= 1" @click="changePage(-1)">
+            Anterior
+          </button>
+          <button type="button" :disabled="loading || currentPage >= lastPage" @click="changePage(1)">
+            Siguiente
+          </button>
+        </div>
+      </nav>
+    </div>
   </main>
 </template>
 
 <script>
-import { clinicalRepository as repo } from "api/clinical/repository.js";
-import MainModal from "@/components/MainModal.vue";
-import { showErrorToast } from "api/errors.js";
-import StateMessage from "@/components/StateMessage.vue";
-import SignaturePad from "@/components/SignaturePad.vue";
-import MainDatePicker from "@/components/MainDatePicker.vue";
+import encountersApi from "api/encounters/index.js";
+import businessApi from "api/business/index.js";
+import professionalApi from "api/professional/index.js";
+import patientApi from "api/patient/index.js";
+import { getActiveBusinessId } from "auth_store/main.js";
+import { getErrorMessage } from "api/errors.js";
 
-const newVisit = () => ({ id: "", patient_id: "", professional_id: "", encounter_date: new Date().toISOString().slice(0, 16), reason: "", status: "en_curso", clinical_notes: "", procedure_ids: [], procedure_fields: {}, treatment: "", medications: "" });
+const todayInTimezone = (timezone) => {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date()).map(({ type, value }) => [type, value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+};
+
+const responseItems = (response) => {
+  const data = response?.data?.data;
+  return Array.isArray(data) ? data : data?.data || [];
+};
+
 export default {
-  components: { MainModal, StateMessage, SignaturePad, MainDatePicker },
-  data() { return { patients: [], professionals: [], procedures: [], templates: [], encounters: [], signedConsents: [], loading: true, error: "", formError: "", query: "", patientFilter: "", statusFilter: "", formOpen: false, consentOpen: false, form: newVisit(), consent: this.newConsent(), activeVisit: null }; },
-  computed: {
-    filtered() {
-      const query = this.query.toLocaleLowerCase("es-CO");
-      return this.encounters.filter((item) => (!this.patientFilter || item.patient_id === this.patientFilter) && (!this.statusFilter || item.status === this.statusFilter) && (!query || `${this.patientName(item.patient_id)} ${item.reason} ${this.professionalName(item.professional_id)}`.toLocaleLowerCase("es-CO").includes(query))).sort((a, b) => b.encounter_date.localeCompare(a.encounter_date));
-    },
-    selectedTemplate() { return this.templates.find((item) => item.id === this.consent.template_id); },
+  data() {
+    return {
+      encounters: [],
+      currentPage: 1,
+      lastPage: 1,
+      total: 0,
+      professionals: [],
+      types: [],
+      loading: false,
+      error: "",
+      optionsError: "",
+      timezoneWarning: "",
+      selectedEncounterId: "",
+      businessRole: "",
+      walkInOpen: false,
+      walkInForm: { patient_id: "", professional_id: "", encounter_type_id: "" },
+      walkInPatientSearch: "",
+      walkInPatients: [],
+      walkInPatientsLoading: false,
+      walkInPatientsError: "",
+      walkInSaving: false,
+      walkInError: "",
+      walkInIdempotencyKey: "",
+      timezone: "America/Bogota",
+      statuses: [
+        { value: "programado", label: "Programado" },
+        { value: "en_atencion", label: "En atención" },
+        { value: "en_proceso", label: "En atención" },
+        { value: "pendiente_completar", label: "Pendiente de completar" },
+        { value: "finalizado", label: "Finalizado" },
+        { value: "cancelado", label: "Cancelado" },
+      ],
+      filters: {
+        date: todayInTimezone("America/Bogota"),
+        search: "",
+        professional_id: "",
+        encounter_type_id: "",
+        status: "",
+      },
+    };
   },
-  async created() { await this.load(); },
+  async created() {
+    await Promise.all([this.loadBusinessTimezone(), this.loadOptions()]);
+    this.filters.date = /^\d{4}-\d{2}-\d{2}$/.test(this.$route.query.date || "")
+      ? this.$route.query.date
+      : todayInTimezone(this.timezone);
+    this.selectedEncounterId = String(this.$route.query.encounter_id || "");
+    await this.loadEncounters();
+  },
+  computed: {
+    walkInProfessionals() {
+      return this.professionals.filter((person) => person.status !== false);
+    },
+  },
+  watch: {
+    "walkInForm.patient_id"() {
+      this.walkInIdempotencyKey = "";
+    },
+    "walkInForm.professional_id"() {
+      this.walkInIdempotencyKey = "";
+    },
+    "walkInForm.encounter_type_id"() {
+      this.walkInIdempotencyKey = "";
+    },
+  },
   methods: {
-    newConsent() { return { template_id: "", signed_by: "", signature_type: "Paciente", signature_data: "", dynamic_values: {} }; },
-    async load() {
-      this.loading = true; this.error = "";
-      try { [this.patients, this.professionals, this.procedures, this.templates, this.encounters, this.signedConsents] = await Promise.all(["patients", "professionals", "procedures", "templates", "encounters", "signedConsents"].map((key) => repo.list(key))); }
-      catch (error) { this.error = showErrorToast(error, "No fue posible cargar las visitas de demostración."); }
-      finally { this.loading = false; }
+    async openWalkIn() {
+      this.walkInOpen = true;
+      this.walkInError = "";
+      this.walkInPatientsError = "";
+      this.walkInIdempotencyKey = "";
+      this.walkInForm = { patient_id: "", professional_id: "", encounter_type_id: "" };
+      this.walkInPatientSearch = "";
+      await this.searchWalkInPatients();
     },
-    patientName(id) { return this.patients.find((item) => item.id === id)?.name || "Paciente"; },
-    professionalName(id) { return this.professionals.find((item) => item.id === id)?.name || "Profesional"; },
-    namesFor(ids = [], list) { return ids.map((id) => list.find((item) => item.id === id)?.name).filter(Boolean).join(", "); },
-    consentsFor(encounterId) { return this.signedConsents.filter((item) => item.encounter_id === encounterId); },
-    statusLabel(status) { return ({ programado: "Programado", en_curso: "En curso", completado: "Completado", cancelado: "Cancelado", no_se_presento: "No se presentó" })[status] || status; },
-    formatDate(value) { return new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)); },
-    renderTemplate(template) { return template.body.replace(/\{\{\s*([\w-]+)\s*\}\}/g, (match, key) => this.consent.dynamic_values[key] || match); },
-    openCreate() { this.form = newVisit(); this.formError = ""; this.formOpen = true; },
-    edit(visit) { this.form = { ...visit, procedure_ids: [...(visit.procedure_ids || [])] }; this.formOpen = true; },
-    async saveVisit() {
-      this.formError = "";
-      if (!this.patients.some((item) => item.id === this.form.patient_id) || !this.professionals.some((item) => item.id === this.form.professional_id)) { this.formError = "Selecciona un paciente y profesional válidos."; return; }
-      const payload = { ...this.form };
-      if (payload.encounter_date instanceof Date) payload.encounter_date = payload.encounter_date.toISOString().slice(0, 16);
-      await repo.save("encounters", payload); this.formOpen = false; await this.load();
+    closeWalkIn() {
+      if (this.walkInSaving) return;
+      this.walkInOpen = false;
     },
-    async complete(visit) { await repo.save("encounters", { ...visit, status: "completado" }); await this.load(); },
-    startConsent(visit) { this.activeVisit = visit; this.consent = this.newConsent(); this.formError = ""; this.consentOpen = true; },
-    async saveConsent() {
-      this.formError = "";
-      if (!this.consent.signature_data) { this.formError = "Dibuja la firma antes de guardar."; return; }
-      const template = this.selectedTemplate;
-      if (!template || !this.activeVisit) { this.formError = "Selecciona una plantilla válida."; return; }
-      await repo.save("signedConsents", { patient_id: this.activeVisit.patient_id, patient_name: this.patientName(this.activeVisit.patient_id), encounter_id: this.activeVisit.id, template_id: template.id, template_name: template.name, template_version: template.version, content_snapshot: this.renderTemplate(template), dynamic_values: { ...this.consent.dynamic_values }, signature_data: this.consent.signature_data, signature_type: this.consent.signature_type, signed_by: this.consent.signed_by, signed_at: new Date().toISOString(), status: "aceptado_demo", legal_signature: false });
-      this.consentOpen = false; await this.load();
+    async searchWalkInPatients() {
+      this.walkInPatientsLoading = true;
+      this.walkInPatientsError = "";
+      try {
+        const response = await patientApi.getPatients({
+          search: this.walkInPatientSearch,
+          status: true,
+          per_page: 50,
+        });
+        const patients = responseItems(response);
+        const selected = this.walkInPatients.find(
+          (patient) => String(patient.id) === String(this.walkInForm.patient_id)
+        );
+        this.walkInPatients = selected &&
+          !patients.some((patient) => String(patient.id) === String(selected.id))
+          ? [selected, ...patients]
+          : patients;
+      } catch (error) {
+        this.walkInPatients = [];
+        this.walkInPatientsError = getErrorMessage(error);
+      } finally {
+        this.walkInPatientsLoading = false;
+      }
     },
-    printConsent() { window.print(); },
+    walkInPatientName(patient) {
+      return patient.full_name || [patient.first_name, patient.last_name].filter(Boolean).join(" ") || "Paciente";
+    },
+    async submitWalkIn() {
+      if (this.walkInSaving || !this.walkInForm.patient_id || !this.walkInForm.encounter_type_id) return;
+      if (!this.walkInIdempotencyKey) {
+        this.walkInIdempotencyKey = window.crypto?.randomUUID
+          ? window.crypto.randomUUID()
+          : `walk-in-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      }
+      this.walkInSaving = true;
+      this.walkInError = "";
+      try {
+        const response = await encountersApi.startWalkIn({
+          patient_id: Number(this.walkInForm.patient_id),
+          ...(this.walkInForm.professional_id
+            ? { professional_id: Number(this.walkInForm.professional_id) }
+            : {}),
+          encounter_type_id: Number(this.walkInForm.encounter_type_id),
+        }, this.walkInIdempotencyKey);
+        const encounter = response?.data?.data || response?.data || response;
+        if (!encounter?.id) throw new Error("El servidor no devolvió la visita iniciada.");
+        await this.$router.push({
+          path: `/ortho/encounters/${encounter.id}`,
+          query: { date: this.filters.date },
+        });
+      } catch (error) {
+        this.walkInError = getErrorMessage(error);
+      } finally {
+        this.walkInSaving = false;
+      }
+    },
+    async loadBusinessTimezone() {
+      try {
+        const response = await businessApi.list();
+        const businesses = response?.data?.data || response?.data || [];
+        const activeBusiness = businesses.find(
+          (item) => String(item.id) === String(getActiveBusinessId())
+        );
+        if (activeBusiness?.timezone) this.timezone = activeBusiness.timezone;
+        this.businessRole = activeBusiness?.pivot?.role || activeBusiness?.role || "";
+      } catch (error) {
+        this.timezoneWarning = `No se pudo leer la zona horaria de la clínica; se usará America/Bogota. ${getErrorMessage(error)}`;
+      }
+    },
+    async loadOptions() {
+      try {
+        const [professionalsResponse, typesResponse] = await Promise.all([
+          professionalApi.getProfessionals({ per_page: 100 }),
+          encountersApi.getEncounterTypes({ status: true }),
+        ]);
+        this.professionals = responseItems(professionalsResponse);
+        this.types = responseItems(typesResponse);
+      } catch (error) {
+        this.optionsError = getErrorMessage(error);
+      }
+    },
+    async loadEncounters() {
+      this.loading = true;
+      this.error = "";
+      try {
+        const response = await encountersApi.getEncounters({
+          ...this.filters,
+          page: this.currentPage,
+          per_page: 25,
+        });
+        const page = [
+          response?.data?.data,
+          response?.data,
+          response,
+        ].find((candidate) =>
+          candidate &&
+          !Array.isArray(candidate) &&
+          Array.isArray(candidate.data) &&
+          candidate.current_page !== undefined
+        ) || {};
+        this.encounters = page.data || [];
+        this.currentPage = page.current_page || 1;
+        this.lastPage = page.last_page || 1;
+        this.total = page.total || 0;
+      } catch (error) {
+        this.encounters = [];
+        this.currentPage = 1;
+        this.lastPage = 1;
+        this.total = 0;
+        this.error = getErrorMessage(error);
+      } finally {
+        this.loading = false;
+      }
+    },
+    applyFilters() {
+      this.currentPage = 1;
+      this.loadEncounters();
+    },
+    changePage(amount) {
+      this.currentPage += amount;
+      this.loadEncounters();
+    },
+    moveDate(amount) {
+      const date = new Date(`${this.filters.date}T12:00:00`);
+      date.setDate(date.getDate() + amount);
+      this.filters.date = [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0"),
+      ].join("-");
+      this.applyFilters();
+    },
+    goToday() {
+      this.filters.date = todayInTimezone(this.timezone);
+      this.applyFilters();
+    },
+    patientName(encounter) {
+      const patient = encounter.patient;
+      return patient?.full_name || [patient?.first_name, patient?.last_name].filter(Boolean).join(" ") || "Paciente";
+    },
+    formatTime(value) {
+      if (!value) return "—";
+      return new Intl.DateTimeFormat("es-CO", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: this.timezone,
+      }).format(new Date(value));
+    },
+    statusLabel(value) {
+      return this.statuses.find((item) => item.value === value)?.label || value || "Sin estado";
+    },
   },
 };
 </script>
 
 <style scoped>
-.clinical-page { max-width: 1100px; width: 100%; margin: auto; padding: var(--space-5); }
-.page-heading,.visit-card header { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); }
-.eyebrow { margin:0; color:var(--color-primary); font-weight:700; }
-.filters { display:grid; grid-template-columns:2fr 1fr 1fr; gap:var(--space-3); margin:var(--space-4) 0; }
-.filters label,.form label { display:grid; gap:var(--space-2); }
-.visit-list { display:grid; gap:var(--space-4); margin-top:var(--space-4); }
-.visit-card,.document-preview { padding:var(--space-4); background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-md); }
-.visit-card h2 { margin:0; font-size:var(--text-lg); }
-.visit-card p { margin:.5rem 0; overflow-wrap:anywhere; }
-.badge { padding:.3rem .6rem; border-radius:99px; background:var(--color-secondary); color:var(--color-primary); }
-.notes { white-space:pre-wrap; }
-.actions { display:flex; gap:var(--space-2); flex-wrap:wrap; margin-top:var(--space-3); }
-.danger { background:var(--color-error); }
-.consent-list { display:grid; gap:var(--space-2); margin-top:var(--space-4); padding-top:var(--space-3); border-top:1px solid var(--color-border); }
-.form { display:grid; gap:var(--space-3); min-width:min(680px, 82vw); }
-.form textarea { resize:vertical; }
-fieldset { display:grid; gap:var(--space-2); border:1px solid var(--color-border); border-radius:var(--radius-sm); }
-.choice { display:flex!important; align-items:center; gap:var(--space-2)!important; }
-.choice input { width:1rem; }
-.document-preview { line-height:1.6; }
-@media(max-width:700px) { .clinical-page { padding:var(--space-3); } .page-heading { align-items:flex-start; flex-direction:column; } .filters { grid-template-columns:1fr; } .form { min-width:0; } .visit-card header { align-items:flex-start; } }
-@media print { .page-heading,.filters,.visit-list,.state-success,.actions,.signature-pad button { display:none!important; } .document-preview { display:block!important; color:#000; border:0; } }
+.encounters-page {
+  width: min(1200px, 100%);
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+
+.page-heading h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 3vw, 2.25rem);
+}
+
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.walk-in-button,
+.walk-in-actions button {
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+}
+
+.walk-in-button,
+.walk-in-actions button[type="submit"] {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+.walk-in-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgb(17 24 39 / 55%);
+}
+
+.walk-in-modal {
+  width: min(34rem, 100%);
+  max-height: min(90vh, 48rem);
+  overflow: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.walk-in-modal__header,
+.walk-in-actions,
+.patient-search {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.walk-in-modal__header h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.walk-in-modal__header > button {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: 1.4rem;
+}
+
+.walk-in-form {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.walk-in-form label {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.walk-in-form label > span {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.patient-search input {
+  min-width: 0;
+  flex: 1;
+}
+
+.patient-search button {
+  min-height: 2.5rem;
+  padding: 0 var(--space-3);
+}
+
+.walk-in-error {
+  margin: 0;
+  color: var(--color-danger, #a52828);
+}
+
+.walk-in-actions {
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
+
+.walk-in-actions .secondary-button {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.page-heading p:not(.eyebrow) {
+  color: var(--color-text-secondary);
+}
+
+.eyebrow {
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.date-navigation {
+  display: flex;
+  align-items: end;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 var(--space-4);
+}
+
+.date-navigation label,
+.filters label {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+}
+
+.date-navigation label span,
+.filters label span {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.date-navigation button,
+.filters button {
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+}
+
+.today-button,
+.filter-button {
+  white-space: nowrap;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(130px, 1fr)) auto;
+  align-items: end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.state-message {
+  padding: var(--space-4);
+  color: var(--color-text-secondary);
+}
+
+.selected-notice {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.selected-row {
+  background: var(--color-secondary);
+}
+
+.error {
+  color: var(--color-danger, #a52828);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.pagination div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th,
+td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+th {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+td strong,
+td small {
+  display: block;
+}
+
+td a {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+td small {
+  margin-top: 0.2rem;
+  color: var(--color-text-muted);
+}
+
+.status-pill {
+  display: inline-flex;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.status-en_atencion,
+.status-en_proceso {
+  background: var(--color-secondary);
+  color: var(--color-primary);
+}
+
+.status-finalizado {
+  color: var(--color-success, #26734d);
+}
+
+@media (max-width: 760px) {
+  .encounters-page {
+    padding: var(--space-3);
+  }
+
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .page-heading {
+    flex-direction: column;
+  }
+
+  .walk-in-button {
+    width: 100%;
+  }
+
+  .filters label:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .filter-button {
+    grid-column: 1 / -1;
+  }
+
+  .table-wrap {
+    overflow: visible;
+    border: 0;
+  }
+
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+    width: 100%;
+  }
+
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  tbody {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  tbody tr {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  td {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+    border: 0;
+  }
+
+  td::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+}
 </style>

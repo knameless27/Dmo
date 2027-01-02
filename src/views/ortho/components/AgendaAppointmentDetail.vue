@@ -35,11 +35,13 @@
           <div v-if="['scheduled', 'confirmed'].includes(detail.status)" class="action-grid">
             <button type="button" class="action-card" aria-label="Editar cita" title="Editar cita · Actualizar sus datos" @click="emitEdit"><LumiiIcon name="edit" label="Editar cita · Actualizar sus datos" /></button>
             <button type="button" class="action-card" aria-label="Reprogramar cita" title="Reprogramar · Cambiar fecha u hora" @click="emitReschedule"><LumiiIcon name="calendar" label="Reprogramar · Cambiar fecha u hora" /></button>
+            <button type="button" class="action-card action-success" aria-label="Iniciar consulta" title="Iniciar o recuperar consulta" :disabled="startingEncounter" @click="$emit('start-encounter')"><LumiiIcon name="activity" label="Iniciar consulta" /></button>
             <button v-if="detail.status === 'scheduled'" type="button" class="action-card action-success" aria-label="Confirmar cita" title="Confirmar cita" @click="emitStatus('confirmed')"><LumiiIcon name="success" label="Confirmar cita" /></button>
             <button type="button" class="action-card action-success" aria-label="Completar cita" title="Completar cita · Registrar la atención" @click="emitStatus('completed')"><LumiiIcon name="check" label="Completar cita · Registrar la atención" /></button>
             <button type="button" class="action-card action-warning" aria-label="Registrar que no asistió" title="No asistió · Registrar la ausencia" @click="emitStatus('no_show')"><LumiiIcon name="warning" label="No asistió · Registrar la ausencia" /></button>
             <button type="button" class="action-card action-danger" aria-label="Cancelar cita" title="Cancelar cita" @click="emitCancel"><LumiiIcon name="close" label="Cancelar cita" /></button>
           </div>
+          <StateMessage v-if="encounterStartError" kind="error" :message="encounterStartError" />
         </aside>
 
         <EntityChangeHistory :entries="historyEntries" title="Cambios de esta cita" empty-message="Esta cita todavía no tiene cambios registrados." />
@@ -54,8 +56,6 @@ import MainModal from "@/components/MainModal.vue";
 import StateMessage from "@/components/StateMessage.vue";
 import LumiiIcon from "@/components/LumiiIcon.vue";
 
-const TIME_ZONE = "America/Bogota";
-
 export default {
   name: "AgendaAppointmentDetail",
   components: { MainModal, StateMessage, LumiiIcon },
@@ -69,8 +69,11 @@ export default {
     services: { type: Array, default: () => [] },
     patientHistoryLoading: { type: Boolean, default: false },
     patientHistoryError: { type: String, default: "" },
+    startingEncounter: { type: Boolean, default: false },
+    encounterStartError: { type: String, default: "" },
+    timezone: { type: String, default: "America/Bogota" },
   },
-  emits: ["close", "edit", "reschedule", "status", "cancel", "select-appointment"],
+  emits: ["close", "edit", "reschedule", "status", "cancel", "select-appointment", "start-encounter"],
   computed: {
     historyEntries() {
       return (this.detail.events || []).map((event, index) => ({
@@ -106,15 +109,15 @@ export default {
     },
     formatTime(value) {
       if (!value) return "";
-      return DateTime.fromISO(value, { setZone: true }).setZone(TIME_ZONE).setLocale("es-CO").toFormat("h:mm a");
+      return DateTime.fromISO(value, { setZone: true }).setZone(this.timezone).setLocale("es-CO").toFormat("h:mm a");
     },
     formatDate(value) {
       if (!value) return "Fecha pendiente";
-      return DateTime.fromISO(value, { setZone: true }).setZone(TIME_ZONE).setLocale("es-CO").toFormat("dd LLL yyyy");
+      return DateTime.fromISO(value, { setZone: true }).setZone(this.timezone).setLocale("es-CO").toFormat("dd LLL yyyy");
     },
     formatDateTime(value) {
       if (!value) return "";
-      return DateTime.fromISO(value, { setZone: true }).setZone(TIME_ZONE).setLocale("es-CO").toFormat("dd LLL yyyy · h:mm a");
+      return DateTime.fromISO(value, { setZone: true }).setZone(this.timezone).setLocale("es-CO").toFormat("dd LLL yyyy · h:mm a");
     },
     statusLabel(status) {
       return ({ scheduled: "Programada", confirmed: "Confirmada", completed: "Completada", cancelled: "Cancelada", no_show: "No asistió" })[status] || status || "Sin estado";

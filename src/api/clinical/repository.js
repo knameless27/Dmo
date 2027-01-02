@@ -62,7 +62,54 @@ function id() {
 export const clinicalRepository = {
   provider: "demo-local",
   async list(resource) { return read()[resource] || []; },
-  async getDashboard() { return read().dashboard; },
+  async getEncounters(filters = {}) {
+    const encounters = read().encounters || [];
+    const { patient_id, status, search, per_page = 25 } = filters;
+    let results = encounters;
+
+    if (patient_id) {
+      results = results.filter((e) => e.patient_id === patient_id);
+    }
+    if (status) {
+      results = results.filter((e) => e.status === status);
+    }
+    if (search) {
+      const searchLower = search.toLowerCase();
+      results = results.filter((e) =>
+        e.patient_id.toLowerCase().includes(searchLower) ||
+        e.reason.toLowerCase().includes(searchLower) ||
+        (e.professional_id && e.professional_id.toLowerCase().includes(searchLower))
+      );
+    }
+
+    return {
+      data: results.slice(0, per_page),
+      total: results.length,
+      page: Math.floor((results.length - 1) / per_page) + 1,
+      pages: Math.ceil(results.length / per_page),
+    };
+  },
+  async getEncounter(recordId) { return (read().encounters || []).find((item) => item.id === recordId) || null; },
+  async saveEncounters(record) {
+    const data = read();
+    const saved = { ...record, id: record.id || id(), created_at: record.created_at || record.updated_at || new Date().toISOString() };
+    data.encounters = (data.encounters || []).filter((item) => item.id !== record.id).concat(saved);
+    write(data);
+    return saved;
+  },
+  async updateEncounter(recordId, record) {
+    const data = read();
+    const index = data.encounters.findIndex((item) => item.id === recordId);
+    if (index < 0) throw new Error("Encuentro no encontrado.");
+    data.encounters[index] = { ...data.encounters[index], ...record, updated_at: new Date().toISOString() };
+    write(data);
+    return data.encounters[index];
+  },
+  async deleteEncounter(recordId) {
+    const data = read();
+    data.encounters = (data.encounters || []).filter((item) => item.id !== recordId);
+    write(data);
+  },
   async get(resource, recordId) { return (read()[resource] || []).find((item) => item.id === recordId) || null; },
   async save(resource, record) {
     const data = read();

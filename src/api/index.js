@@ -31,7 +31,7 @@ const getEndUrl = (method, data, id) => {
   return "";
 };
 
-const defaultMethod = async ({ data, method, endpoint, id }) => {
+const defaultMethod = async ({ data, method, endpoint, id, headers: extraHeaders = {} }) => {
   const normalizedMethod = (method || "get").toLowerCase();
 
   try {
@@ -48,6 +48,7 @@ const defaultMethod = async ({ data, method, endpoint, id }) => {
       Accept: "application/json",
       ...(businessId ? { "X-Business-ID": businessId } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...extraHeaders,
     };
 
     if (hasXsrfCookie()) {

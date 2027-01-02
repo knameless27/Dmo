@@ -21,6 +21,12 @@ const getConsent = (id) =>
     endpoint: "ortho/consents",
   });
 
+const getApplicableConsents = (encounterId) =>
+  defaultMethod({
+    method: "get",
+    endpoint: `ortho/encounters/${encounterId}/consents/applicable`,
+  });
+
 const createConsent = (data) =>
   defaultMethod({ data, method: "post", endpoint: "ortho/consents" });
 
@@ -34,6 +40,7 @@ const revokeConsent = (id, reason) =>
 export default {
   getConsents,
   getConsent,
+  getApplicableConsents,
   createConsent,
   revokeConsent,
 };
